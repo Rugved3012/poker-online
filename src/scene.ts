@@ -27,6 +27,8 @@ export interface Scene {
   dealt: boolean
   /** Order in which seats get cards while a deal is being animated. */
   dealing: number[] | null
+  /** Shared cards that have finished turning over. Names and chances never run ahead of them. */
+  seen: number
   /** Bets are sliding into the middle. */
   gathering: boolean
   payouts: Payout[]
@@ -55,6 +57,7 @@ export class Director {
     log: [],
     dealt: false,
     dealing: null,
+    seen: 0,
     gathering: false,
     payouts: [],
     focus: null,
@@ -167,6 +170,7 @@ export class Director {
       log: m.all ? m.log : [...old.log, ...m.log].slice(-120),
       talk,
       dealt: !!h,
+      seen: h?.board.length ?? 0,
       dealing: null,
       gathering: false,
       closing: false,
@@ -227,6 +231,7 @@ export class Director {
           },
           you: m.you ? { ...m.you, cards: null, legal: null } : null,
           dealt: false,
+          seen: 0,
           dealing: null,
           payouts: [],
           focus: null,
@@ -287,7 +292,9 @@ export class Director {
           play('flip', (260 + i * 150) * speed, 0.8)
         })
         this.hand({ street: e.street, board: [...(t.hand?.board ?? []), ...e.cards] })
-        break
+        await sleep(wait)
+        this.set({ seen: this.scene.table!.hand?.board.length ?? 0 })
+        return
       case 'reveal':
         play('flip')
         this.seat(e.seat, { cards: e.cards, mucked: false })

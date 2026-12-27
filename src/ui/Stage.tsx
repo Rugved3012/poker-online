@@ -43,11 +43,11 @@ export function Stage({ scene, mode, skew, onSeat }: { scene: Scene; mode: Mode;
 
   const shown = t.seats.filter((s): s is SeatView => !!s && s.inHand && !s.folded && !!s.cards)
   const chances = useMemo(() => {
-    if (hand?.status !== 'runout' || shown.length < 2 || hand.board.length === 5) return null
-    const o = odds(shown.map((s) => s.cards!), hand.board)
+    if (hand?.status !== 'runout' || shown.length < 2 || scene.seen === 5) return null
+    const o = odds(shown.map((s) => s.cards!), hand.board.slice(0, scene.seen))
     return new Map(shown.map((s, i) => [s.seat, Math.round(o[i] * 100)]))
     // Worked out again only when a card is turned, not on every redraw.
-  }, [hand?.no, hand?.status, hand?.board.length, shown.length])
+  }, [hand?.no, hand?.status, scene.seen, shown.length])
 
   const lit = hand && hand.toAct !== null ? hand.toAct : hand?.status === 'done' && scene.focus ? scene.focus.winners[0].seat : null
   const best = hand?.status === 'done' || scene.payouts.length ? (scene.focus?.best ?? null) : null
@@ -236,8 +236,9 @@ function Seat({ s, L, i, scene, skew, chance, best, order, dealt }: SeatProps) {
 
   const tag = wonNow ? null : s.said && hand ? SAID[s.said] : null
   const line = s.out ? 'Sitting out' : s.waiting ? 'Waiting' : s.stack === 0 && s.allIn && hand && hand.status !== 'done' ? 'All in' : chips(s.stack, true)
-  const strength = hero && mine && !s.folded && hand ? describeHolding(mine, hand.board) : null
-  const showName = s.cards && hand && hand.board.length >= 3 ? describeHolding(s.cards, hand.board) : null
+  const turned = hand?.board.slice(0, scene.seen) ?? []
+  const strength = hero && mine && !s.folded && hand ? describeHolding(mine, turned) : null
+  const showName = s.cards && turned.length >= 3 ? describeHolding(s.cards, turned) : null
 
   // Hole cards fly out from the middle of the table, one round at a time.
   const from = { x: L.centre.x - spot.pod.x, y: L.centre.y - spot.pod.y }

@@ -61,6 +61,8 @@ const named = (): Plugin => ({ name: 'named', transformIndexHtml: (html) => html
 
 export default defineConfig({
   plugins: [lanGuard(), named(), react(), cloudflare()],
-  // Phones up to about three years old.
-  build: { target: ['es2022', 'safari16', 'chrome111', 'firefox115'], cssTarget: ['safari16', 'chrome111', 'firefox115'] },
+  // For browsers only: phones up to about three years old. The server part sets its own.
+  environments: {
+    client: { build: { target: ['es2022', 'safari16', 'chrome111', 'firefox115'], cssTarget: ['safari16', 'chrome111', 'firefox115'] } },
+  },
 })
