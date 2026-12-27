@@ -8,7 +8,7 @@ import { rankHand } from '../shared/rank'
  * public table and its own two cards. It has no way to look at the deck or at other hands.
  */
 
-export const thinkingMs = (rnd: RandomInt) => 900 + rnd(1700)
+export const thinkingMs = (rnd: RandomInt) => 650 + rnd(1150)
 
 /** Share of the pot this hand wins on average against random hands, from 0 to 1. */
 export function equity(hole: readonly Card[], board: readonly Card[], rivals: number, rnd: RandomInt, rounds = 160): number {

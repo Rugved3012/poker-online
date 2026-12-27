@@ -36,16 +36,16 @@ export const BANK_MAX_MS = 60_000
 export const BANK_PER_HAND_MS = 1_500
 
 export const AVATARS = [
-  'horseshoe',
+  'horse',
   'clover',
   'lotus',
   'moon',
   'anchor',
   'bolt',
-  'kite',
+  'pinwheel',
   'chai',
-  'bell',
-  'key',
+  'cricket',
+  'pepper',
   'flame',
   'fish',
   'cat',

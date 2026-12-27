@@ -1,0 +1,221 @@
+.home {
+  min-height: 100dvh;
+  display: grid;
+  grid-template: 'words forms' auto 'table forms' minmax(0, 1fr) / minmax(0, 1.25fr) minmax(380px, 0.75fr);
+  gap: 0 clamp(24px, 4vw, 72px);
+  padding: clamp(24px, 5vh, 64px) clamp(20px, 6vw, 96px);
+  overflow: hidden;
+  position: relative;
+}
+.home-words {
+  grid-area: words;
+  position: relative;
+  z-index: 2;
+}
+.home h1 {
+  font-size: clamp(2.7rem, 6.2vw, 5.6rem);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: #fff3da;
+  text-shadow: 0 3px 0 rgb(0 0 0 / 0.35);
+}
+.home-words p {
+  max-width: 34em;
+  margin-top: 14px;
+  font-size: clamp(1.02rem, 1.4vw, 1.25rem);
+  color: #ecdcc0;
+  text-wrap: pretty;
+}
+
+/* A slice of the real table, with a hand already on it. */
+.home-table {
+  grid-area: table;
+  position: relative;
+  min-height: 380px;
+  --u: clamp(0.62px, 0.0625vw, 1.05px);
+}
+.home-table > img {
+  position: absolute;
+  width: calc(1180 * var(--u));
+  left: calc(-230 * var(--u));
+  top: calc(20 * var(--u));
+}
+.home-cards,
+.home-chips,
+.home-hole {
+  position: absolute;
+  transform-origin: 0 0;
+  scale: calc(var(--u) / 1px);
+}
+.home-cards {
+  display: flex;
+  gap: 8px;
+  left: calc(165 * var(--u));
+  top: calc(265 * var(--u));
+}
+.home-card {
+  animation: home-deal 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--i) * 0.11s + 0.15s) both;
+}
+@keyframes home-deal {
+  from {
+    transform: translate(120px, -210px) rotate(-26deg);
+    opacity: 0;
+  }
+}
+.home-chips {
+  left: calc(655 * var(--u));
+  top: calc(340 * var(--u));
+}
+.home-hole {
+  left: calc(260 * var(--u));
+  top: calc(490 * var(--u));
+}
+.home-hole .card {
+  position: absolute;
+}
+.home-hole .card:first-child {
+  transform: rotate(-8deg);
+}
+.home-hole .card:last-child {
+  left: 86px;
+  top: 2px;
+  transform: rotate(7deg);
+}
+
+.home-forms {
+  grid-area: forms;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  align-self: center;
+  position: relative;
+  z-index: 3;
+}
+.home .paper:not(.btn) {
+  padding: 24px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #fffaf0, #f1e5cd);
+  color: var(--ink);
+  color-scheme: light;
+  box-shadow:
+    inset 0 0 0 1px #fff,
+    0 18px 50px rgb(0 0 0 / 0.5);
+}
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 18px 0 16px;
+  font-size: 0.95rem;
+}
+.home .paper .big {
+  width: 100%;
+}
+.error {
+  color: #a01f2d;
+  font-weight: 600;
+  margin-top: 12px;
+}
+.join {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: end;
+}
+.join .field input {
+  background: rgb(18 10 9 / 0.75);
+  border-color: rgb(255 235 200 / 0.32);
+  color: var(--cream);
+}
+.join .field input::placeholder {
+  color: #a8957c;
+}
+.join .code {
+  font: 700 1.15rem var(--display);
+  letter-spacing: 0.08em;
+}
+.join .btn {
+  min-height: 48px;
+  min-width: 84px;
+}
+.join .error,
+.join .back {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.join .error {
+  color: #ffb9a8;
+}
+.home footer {
+  font-size: 0.92rem;
+  color: var(--cream-dim);
+}
+.link {
+  margin-top: 6px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--lamp);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 899px) {
+  .home {
+    grid-template: 'words' auto 'table' auto 'forms' auto / minmax(0, 1fr);
+    padding: calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+  }
+  .home h1 {
+    font-size: clamp(2.3rem, 11vw, 4rem);
+  }
+  .home-words p {
+    margin-top: 8px;
+  }
+  .home-table {
+    min-height: 0;
+    height: calc(372 * var(--u));
+    margin-top: 10px;
+    --u: clamp(0.5px, 0.155vw, 1px);
+  }
+  .home-table > img {
+    left: calc(-275 * var(--u));
+    top: calc(-40 * var(--u));
+  }
+  .home-cards {
+    left: calc(80 * var(--u));
+    top: calc(192 * var(--u));
+  }
+  .home-chips {
+    left: calc(545 * var(--u));
+    top: calc(265 * var(--u));
+  }
+  .home-hole {
+    display: none;
+  }
+  .home-forms {
+    align-self: start;
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  .home .paper:not(.btn) {
+    padding: 18px 16px 20px;
+  }
+}
+@media (max-width: 899px) and (orientation: landscape) and (max-height: 560px) {
+  .home {
+    grid-template: 'words forms' auto 'table forms' 1fr / minmax(0, 0.8fr) minmax(330px, 1fr);
+    gap: 0 20px;
+  }
+  .home h1 {
+    font-size: 2.1rem;
+  }
+  .home-words p {
+    font-size: 0.94rem;
+  }
+  .home-table {
+    --u: 0.5px;
+  }
+}

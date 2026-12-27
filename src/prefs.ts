@@ -1,0 +1,104 @@
+import { useSyncExternalStore } from 'react'
+import { AVATARS, type Avatar } from '../shared/config'
+
+export type Felt = 'spruce' | 'midnight' | 'plum'
+
+export interface Prefs {
+  name: string
+  avatar: Avatar
+  sound: boolean
+  volume: number
+  /** Blue diamonds and green clubs, so suits are easier to tell apart. */
+  fourColour: boolean
+  felt: Felt
+}
+
+const KEY = 'poker.prefs'
+const start: Prefs = {
+  name: '',
+  avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)],
+  sound: true,
+  volume: 0.7,
+  fourColour: false,
+  felt: 'spruce',
+}
+
+function load(): Prefs {
+  try {
+    const p = { ...start, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } as Prefs
+    if (!AVATARS.includes(p.avatar)) p.avatar = start.avatar
+    if (!['spruce', 'midnight', 'plum'].includes(p.felt)) p.felt = 'spruce'
+    return p
+  } catch {
+    return start
+  }
+}
+
+let now = load()
+const listeners = new Set<() => void>()
+
+export const prefs = () => now
+export function setPrefs(change: Partial<Prefs>) {
+  now = { ...now, ...change }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(now))
+  } catch {
+    // Private browsing may refuse storage. The choice still holds until the page closes.
+  }
+  listeners.forEach((f) => f())
+}
+export const usePrefs = () =>
+  useSyncExternalStore(
+    (f) => {
+      listeners.add(f)
+      return () => listeners.delete(f)
+    },
+    () => now,
+  )
+
+/**
+ * The secret that proves which seat is yours. This tab keeps its own copy, so a refresh returns to
+ * the same seat, and a shared copy lets you come back after closing the browser.
+ */
+export const seatKey = {
+  own(code: string): string | null {
+    try {
+      return sessionStorage.getItem(`poker.seat.${code}`)
+    } catch {
+      return null
+    }
+  },
+  shared(code: string): string | null {
+    try {
+      return localStorage.getItem(`poker.seat.${code}`)
+    } catch {
+      return null
+    }
+  },
+  save(code: string, token: string) {
+    try {
+      sessionStorage.setItem(`poker.seat.${code}`, token)
+      localStorage.setItem(`poker.seat.${code}`, token)
+      localStorage.setItem('poker.last', code)
+    } catch {
+      // Without storage a refresh cannot find the seat again, but play goes on.
+    }
+  },
+  drop(code: string) {
+    try {
+      sessionStorage.removeItem(`poker.seat.${code}`)
+      localStorage.removeItem(`poker.seat.${code}`)
+      if (localStorage.getItem('poker.last') === code) localStorage.removeItem('poker.last')
+    } catch {
+      // Nothing was stored.
+    }
+  },
+  last(): string | null {
+    try {
+      const c = localStorage.getItem('poker.last')
+      return c && localStorage.getItem(`poker.seat.${c}`) ? c : null
+    } catch {
+      return null
+    }
+  },
+}

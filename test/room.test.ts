@@ -80,7 +80,7 @@ class World {
   }
   join(name: string, seat?: number): Browser {
     const b = this.connect()
-    b.say({ t: 'sit', name, avatar: 'kite', ...(seat !== undefined ? { seat } : {}) })
+    b.say({ t: 'sit', name, avatar: 'pinwheel', ...(seat !== undefined ? { seat } : {}) })
     return b
   }
   /** Runs the clock forward, waking the room exactly when it asks to be woken. */
