@@ -7,10 +7,13 @@ import { actor, launch, nextActor, Player, SCREENS } from './lib.mjs'
 const PORT = 4199
 const base = process.env.BASE ?? `http://localhost:${PORT}`
 let server
-if (!process.env.BASE) {
-  if (spawnSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--logLevel', 'warn'], { stdio: 'inherit' }).status) process.exit(1)
+const serve = async () => {
   server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort', '--logLevel', 'warn'], { stdio: 'inherit' })
   for (let i = 0; i < 100 && !(await fetch(base).then((r) => r.ok, () => false)); i++) await new Promise((r) => setTimeout(r, 200))
+}
+if (!process.env.BASE) {
+  if (spawnSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--logLevel', 'warn'], { stdio: 'inherit' }).status) process.exit(1)
+  await serve()
 }
 
 const t0 = Date.now()
@@ -52,7 +55,8 @@ try {
   const ravi = await (await person('Ravi', SCREENS.desktop)).join(code)
   const mina = await (await person('Mina', SCREENS.sideways, { scale: 2 })).join(code)
   // Joel types the code on the home page instead of opening the link.
-  const joel = await person('Joel', SCREENS.tablet)
+  // Joel's tablet asks for less motion.
+  const joel = await person('Joel', SCREENS.tablet, { reducedMotion: 'reduce' })
   await joel.page.goto(base)
   await joel.page.getByLabel('Have a table code?').fill(code.toLowerCase())
   await joel.page.getByRole('button', { name: 'Join', exact: true }).click()
@@ -127,6 +131,9 @@ try {
   /* ---------- A connection that drops ---------- */
   await newHand(asha, 2)
   const gone = (await nextActor(four)) === mina ? ravi : mina
+  // Each browser hears about a new hand a moment apart, so note the cards of this hand, not the last.
+  await gone.until(() => gone.hand.no === asha.hand.no && gone.you.cards)
+  const goneNo = gone.hand.no
   const goneCards = gone.you.cards.join()
   const stay = four.filter((p) => p !== gone)
   await gone.page.close()
@@ -136,7 +143,7 @@ try {
   await gone.newPage()
   await gone.page.goto(`${base}/t/${code}`)
   await gone.until(() => gone.you)
-  ok(gone.you.cards?.join() === goneCards && gone.you.seat !== null, 'opening the link again returns the same seat and the same cards')
+  ok(gone.hand.no === goneNo && gone.you.cards?.join() === goneCards && gone.you.seat !== null, 'opening the link again returns the same seat and the same cards')
 
   // Now without coming back in time.
   const lost = await nextActor(four)
@@ -171,6 +178,51 @@ try {
   const took = Math.round((Date.now() - start) / 1000)
   ok(took >= 40 && took <= 55, `doing nothing for 15 seconds plus the extra 30 folds the hand (${took} seconds)`)
   void n
+
+  /* ---------- The server stops and starts again ---------- */
+  if (server) {
+    const p = await nextActor(four)
+    for (const q of four) await q.until(() => q.hand.no === asha.hand.no)
+    const held = four.map((q) => q.you.cards?.join())
+    const handNo = asha.hand.no
+    const counts = four.map((q) => q.frames.length)
+    server.kill()
+    await p.page.locator('.lost').waitFor()
+    await pause(2500)
+    await serve()
+    for (const [i, q] of four.entries()) await q.until(() => q.frames.slice(counts[i]).some((f) => f.t === 'up' && f.all && f.you), 40000)
+    ok(asha.hand.no === handNo && four.every((q, i) => q.you.cards?.join() === held[i]), 'the server restarts in the middle of a hand: everyone reconnects alone, same hand, same cards')
+    await p.page.locator('.lost').waitFor({ state: 'detached' })
+  }
+
+  /* ---------- Keyboard only ---------- */
+  {
+    let key = null
+    for (let i = 0; i < 60 && !key; i++) {
+      const p = await nextActor(four)
+      if (p === ravi && p.you.legal.canRaise) {
+        await p.page.locator('.moves').waitFor()
+        const { minTo } = p.you.legal
+        await p.page.keyboard.press('ArrowUp')
+        await p.page.keyboard.press('ArrowUp')
+        await p.page.keyboard.press('ArrowDown')
+        await p.page.keyboard.press('Enter')
+        await p.until(() => !p.you.legal)
+        key = { minTo, bet: p.last.table.seats[p.you.seat].bet || p.frames.findLast((f) => f.t === 'up' && f.ev.some((e) => e.e === 'act')).ev.find((e) => e.e === 'act').bet }
+      } else await p.act(p.you.legal.canCheck ? 'check' : 'call')
+    }
+    ok(key && key.bet === key.minTo + 20, `arrow keys and Enter place a bet of exactly the chosen size (${key?.bet})`)
+    while (!actor(four) || actor(four) !== ravi) {
+      const p = await nextActor(four)
+      if (p === ravi) break
+      await p.act(p.you.legal.canCheck ? 'check' : 'call')
+    }
+    await ravi.page.locator('.moves').waitFor()
+    const t = `${ravi.hand.no}.${ravi.hand.turn}`
+    await ravi.page.keyboard.press('c')
+    await ravi.until(() => `${ravi.hand.no}.${ravi.hand.turn}` !== t || !ravi.you.legal)
+    ok(true, 'the C key checks or calls')
+  }
 
   /* ---------- A click for the wrong moment, and rude messages ---------- */
   const talker = await nextActor(four)

@@ -676,7 +676,8 @@
   translate: -50% 0;
 }
 .caption strong {
-  max-width: 78vw;
+  max-width: max(var(--room, 100%), 190px);
+  text-wrap: balance;
   padding: 6px 16px;
   border-radius: 12px;
   background: linear-gradient(#fffaf0, #f0e3c8);

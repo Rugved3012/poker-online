@@ -128,7 +128,7 @@ export function Stage({ scene, mode, skew, onSeat }: { scene: Scene; mode: Mode;
             )
           })}
 
-          {mode !== 'side' && <Caption scene={scene} style={at({ x: L.board.x, y: L.board.y + L.board.h / 2 + 12 })} />}
+          {mode !== 'side' && <Caption scene={scene} style={at({ x: L.board.x, y: L.board.y + L.board.h / 2 + 12 }, { '--room': `${L.board.w + 8}px` })} />}
         </>
       )}
     </div>

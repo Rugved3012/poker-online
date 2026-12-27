@@ -5,8 +5,9 @@ export default defineConfig({
     name: 'poker-online',
     compatibilityDate: '2026-12-01',
     entrypoint: './server/worker.ts',
-    // The site itself is served as plain files, which Cloudflare does not count or charge for.
-    assets: { notFoundHandling: 'single-page-application', runWorkerFirst: ['/api/*'] },
+    // Pictures, fonts and code are served as plain files, which Cloudflare does not count or charge
+    // for. Only the two pages and the tables themselves go through the server.
+    assets: { notFoundHandling: 'single-page-application', runWorkerFirst: ['/api/*', '/', '/t/*'] },
     // One of these objects per table. The SQLite kind is the one included in the free plan.
     exports: { Table: exports.durableObject({ storage: 'sqlite' }) },
     env: {

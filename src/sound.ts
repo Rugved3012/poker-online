@@ -30,7 +30,7 @@ function addChip(d: Float32Array, rate: number, at: number, loud: number) {
     let v = Math.random() * 2 - 1
     v *= Math.exp(-t / 0.0012) * 0.8
     for (const p of parts) v += Math.sin(2 * Math.PI * p.f * t + p.p) * p.a * Math.exp(-t / p.t)
-    d[from + i] += v * loud * 0.16
+    d[from + i] += v * loud * 0.26
   }
 }
 
@@ -71,11 +71,11 @@ function addKnock(d: Float32Array, rate: number, at: number, loud: number) {
 const bump = (x: number) => Math.sin(Math.PI * Math.min(1, x * 1.6 < 0.5 ? x * 1.6 : 0.5 + (x - 0.3125) * 0.727)) ** 1.5
 
 const recipes: Record<Sound, () => AudioBuffer> = {
-  card: () => buffer(0.14, (d, r) => addNoise(d, r, 0, 0.12, 1500, 6500, 1.0, bump)),
+  card: () => buffer(0.14, (d, r) => addNoise(d, r, 0, 0.12, 1500, 6500, 0.45, bump)),
   flip: () =>
     buffer(0.16, (d, r) => {
-      addNoise(d, r, 0, 0.07, 1800, 7000, 0.8, bump)
-      addNoise(d, r, 0.055, 0.05, 700, 5200, 2.2, (x) => Math.exp(-x * 9))
+      addNoise(d, r, 0, 0.07, 1800, 7000, 0.38, bump)
+      addNoise(d, r, 0.055, 0.05, 700, 5200, 1.1, (x) => Math.exp(-x * 9))
     }),
   chip: () =>
     buffer(0.2, (d, r) => {
@@ -113,7 +113,7 @@ const recipes: Record<Sound, () => AudioBuffer> = {
       addKnock(d, r, 0, 0.55)
       addKnock(d, r, rand(0.12, 0.145), 0.42)
     }),
-  fold: () => buffer(0.24, (d, r) => addNoise(d, r, 0, 0.2, 900, 4200, 0.9, bump)),
+  fold: () => buffer(0.24, (d, r) => addNoise(d, r, 0, 0.2, 900, 4200, 0.45, bump)),
   turn: () =>
     buffer(0.95, (d, r) => {
       addNote(d, r, 0, 587.3, 0.26)

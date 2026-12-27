@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Duplex } from 'node:stream'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vite'
+import { APP_NAME } from './shared/config'
 
 /**
  * When friends join over the home network they must only reach the game. The local Cloudflare tools
@@ -55,7 +56,10 @@ const lanGuard = (): Plugin => ({
   configurePreviewServer: (s) => guard(s.httpServer, LIVE),
 })
 
+/** Puts the name from shared/config.ts into the page, so it is written down in one place only. */
+const named = (): Plugin => ({ name: 'named', transformIndexHtml: (html) => html.replaceAll('%APP_NAME%', APP_NAME) })
+
 export default defineConfig({
-  plugins: [lanGuard(), react(), cloudflare()],
+  plugins: [lanGuard(), named(), react(), cloudflare()],
   build: { target: 'es2022' },
 })

@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers'
-import { AVATARS, checkConfig, cleanText, CODE_ALPHABET, CODE_LENGTH, isCode, NAME_MAX, type Avatar, type TableConfig } from '../shared/config'
+import { APP_NAME, AVATARS, checkConfig, cleanText, CODE_ALPHABET, CODE_LENGTH, isCode, NAME_MAX, type Avatar, type TableConfig } from '../shared/config'
 import { secureRandomInt } from '../shared/cards'
 import { parseClient, type ServerMsg } from '../shared/protocol'
 import { Room, type Conn, type RoomState } from './room'
@@ -226,10 +226,28 @@ async function makeTable(request: Request, ns: DurableObjectNamespace<Table>): P
   return json({ error: 'Could not make a table. Please try again.' }, 503)
 }
 
+/**
+ * Chat apps show a picture for a shared link only when its address is complete, and the site's own
+ * address is not known until it is published, so it is filled in here.
+ */
+async function page(request: Request, env: Env, url: URL): Promise<Response> {
+  const res = await env.ASSETS.fetch(request)
+  if (!res.headers.get('content-type')?.includes('text/html')) return res
+  const code = /^\/t\/([^/]+)\/?$/.exec(url.pathname)?.[1] ?? ''
+  const out = new HTMLRewriter().on('meta[property="og:image"]', {
+    element: (e) => void e.setAttribute('content', `${url.origin}/art/share.jpg`),
+  })
+  if (isCode(code))
+    out.on('meta[property="og:title"]', {
+      element: (e) => void e.setAttribute('content', `${APP_NAME}: join table ${code.slice(0, 3)} ${code.slice(3)}`),
+    })
+  return out.transform(res)
+}
+
 export default {
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url)
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
+    if (!url.pathname.startsWith('/api/')) return page(request, env, url)
     if (!sameSite(request)) return json({ error: 'Not allowed' }, 403)
     const who = request.headers.get('cf-connecting-ip') ?? 'local'
     const slow = () => json({ error: 'Too many tries. Please wait a minute.' }, 429)
