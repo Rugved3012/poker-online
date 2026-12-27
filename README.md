@@ -6,6 +6,8 @@ No-limit Texas Hold'em for friends, on any phone or computer. Open a table, send
 
 ![A table on a computer](previews/desktop-turn.jpg)
 
+<img src="previews/phone-turn.jpg" width="240" alt="A table on a phone"> <img src="previews/phone-sideways.jpg" width="520" alt="A table on a phone held sideways">
+
 ## Play on this computer
 
 You need [Node.js](https://nodejs.org) 22.19 or newer.
@@ -65,6 +67,7 @@ and Vercel's free plan ends every live connection after five minutes.
 | `npm run build` | Type check and production build. |
 | `npm run test:browsers` | Five separate Chrome windows play a real table. About ten minutes, because it waits for a natural split pot. `FAST=1` skips that wait. |
 | `node e2e/panels.mjs` | With `npm run dev -- --port 5181` running: opens every page and panel at 12 screen sizes and looks for anything cut off or out of reach. |
+| `node e2e/odd.mjs` | Also with the dev server running: the same seat in two windows, removing a player, a closed table, wrong codes. |
 
 What the tests cover:
 
