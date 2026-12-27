@@ -4,7 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Duplex } from 'node:stream'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vite'
-import { APP_NAME } from './shared/config'
+import { APP_NAME } from './shared/config.ts'
 
 /**
  * When friends join over the home network they must only reach the game. The local Cloudflare tools

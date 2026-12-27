@@ -27,7 +27,7 @@ Owner: Rugved. He gives short, sometimes dictated messages and prefers plain wor
 - [x] Rules engine, live tables, computer players, website, art, sound
 - [x] Unit tests, five-browser rehearsal, screen checks at 12 sizes
 - [x] `npm run play` for this computer and the home Wi-Fi
-- [ ] Publish (needs his yes and a free Cloudflare account): `npm run deploy`
+- [ ] Publish (needs his yes and a free Cloudflare account): `npx cf auth login` once, then `npm run deploy`. A dry run passes: `npx cf deploy --prebuilt --dry-run`
 - [ ] GitHub repository (needs his yes)
 - [ ] Try it on real phones, iPhone Safari above all. Only Chrome with phone-sized windows has been tested.
 

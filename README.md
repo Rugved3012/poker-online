@@ -8,7 +8,7 @@ No-limit Texas Hold'em for friends, on any phone or computer. Open a table, send
 
 ## Play on this computer
 
-You need [Node.js](https://nodejs.org) 22 or newer.
+You need [Node.js](https://nodejs.org) 22.19 or newer.
 
 ```powershell
 npm install
@@ -28,14 +28,20 @@ Nobody around? Open a table and press "Add computer" to play against computer pl
 
 The site is made for [Cloudflare Workers](https://developers.cloudflare.com/workers/) with
 [Durable Objects](https://developers.cloudflare.com/durable-objects/). Their free plan covers it, and
-Cloudflare says no payment card is needed. You need a free Cloudflare account; then it is one command:
+Cloudflare says no payment card is needed. You need a free Cloudflare account. Sign in once, which
+opens a browser window:
+
+```powershell
+npx cf auth login
+```
+
+Then publish, now and after every change:
 
 ```powershell
 npm run deploy
 ```
 
-The first time, a browser window opens to sign in. At the end it prints the public address, something
-like `https://poker-online.<your-name>.workers.dev`.
+At the end it prints the public address, something like `https://poker-online.<your-name>.workers.dev`.
 
 What the free plan allows, checked on Cloudflare's own pages on 27 December 2026:
 

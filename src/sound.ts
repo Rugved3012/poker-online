@@ -150,7 +150,9 @@ for (const e of ['pointerdown', 'keydown', 'touchend'] as const) addEventListene
 
 export function play(name: Sound, delayMs = 0, loud = 1) {
   const p = prefs()
-  if (!p.sound || !ctx || !out || ctx.state !== 'running' || document.visibilityState === 'hidden') return
+  if (!p.sound || !ctx || !out || ctx.state !== 'running') return
+  // In a hidden tab only the call to act is worth hearing.
+  if (document.visibilityState === 'hidden' && name !== 'turn') return
   const key = `${name}${Math.floor(Math.random() * VARIANTS)}`
   let b = made.get(key)
   if (!b) made.set(key, (b = recipes[name]()))

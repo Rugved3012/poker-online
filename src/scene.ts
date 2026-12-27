@@ -68,11 +68,12 @@ export class Director {
   private ids = 0
   private lastTurn = ''
 
-  constructor(code: string) {
-    this.link = new TableLink(code, {
-      message: (m) => this.receive(m),
-      state: (link, why) => this.set({ link, ...(why ? { end: why } : {}), ...(link !== 'open' ? { sent: false } : {}) }),
-    })
+  constructor(code: string, claim = false) {
+    const events = {
+      message: (m: ServerMsg) => this.receive(m),
+      state: (link: LinkState, why?: EndReason) => this.set({ link, ...(why ? { end: why } : {}), ...(link !== 'open' ? { sent: false } : {}) }),
+    }
+    this.link = new TableLink(code, events, claim)
   }
 
   subscribe = (f: () => void) => {

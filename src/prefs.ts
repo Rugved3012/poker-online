@@ -79,24 +79,25 @@ export const seatKey = {
     try {
       sessionStorage.setItem(`poker.seat.${code}`, token)
       localStorage.setItem(`poker.seat.${code}`, token)
+      sessionStorage.setItem('poker.last', code)
       localStorage.setItem('poker.last', code)
     } catch {
       // Without storage a refresh cannot find the seat again, but play goes on.
     }
   },
-  drop(code: string) {
+  /** Forgets this window's seat. The shared copy goes too, unless someone else here is using it. */
+  drop(code: string, token: string | null) {
     try {
       sessionStorage.removeItem(`poker.seat.${code}`)
-      localStorage.removeItem(`poker.seat.${code}`)
-      if (localStorage.getItem('poker.last') === code) localStorage.removeItem('poker.last')
+      if (localStorage.getItem(`poker.seat.${code}`) === token) localStorage.removeItem(`poker.seat.${code}`)
     } catch {
       // Nothing was stored.
     }
   },
   last(): string | null {
     try {
-      const c = localStorage.getItem('poker.last')
-      return c && localStorage.getItem(`poker.seat.${c}`) ? c : null
+      const c = sessionStorage.getItem('poker.last') ?? localStorage.getItem('poker.last')
+      return c && (sessionStorage.getItem(`poker.seat.${c}`) ?? localStorage.getItem(`poker.seat.${c}`)) ? c : null
     } catch {
       return null
     }

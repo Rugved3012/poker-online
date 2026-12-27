@@ -28,6 +28,8 @@ export class TableLink {
   constructor(
     readonly code: string,
     private on: LinkEvents,
+    /** The player already said that this window should have the seat. */
+    private claim = false,
   ) {
     this.token = seatKey.own(code)
     // Opened again in a new window: use the shared copy, and ask before taking over a live seat.
@@ -53,7 +55,8 @@ export class TableLink {
       if (this.ws !== ws) return
       clearTimeout(this.wait)
       this.tries = 0
-      this.send({ t: 'hello', v: PROTOCOL, ...(this.token ? { token: this.token } : {}), take: this.token !== null && this.token === seatKey.own(this.code) })
+      this.send({ t: 'hello', v: PROTOCOL, ...(this.token ? { token: this.token } : {}), take: this.claim || (this.token !== null && this.token === seatKey.own(this.code)) })
+      this.claim = false
       this.on.state('open')
       this.startBeat()
     }
@@ -80,7 +83,7 @@ export class TableLink {
       this.skew = this.skew === 0 || skew > this.skew ? skew : this.skew + (skew - this.skew) * 0.05
     } else if (m.t === 'gone') {
       this.over = true
-      if (m.why === 'kicked' || m.why === 'closed' || m.why === 'notfound') seatKey.drop(this.code)
+      if (m.why === 'kicked' || m.why === 'closed' || m.why === 'notfound') seatKey.drop(this.code, this.token)
       if (m.why === 'replaced') sessionStorage.removeItem(`poker.seat.${this.code}`)
       this.on.state('ended', m.why)
     }

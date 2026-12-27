@@ -45,7 +45,7 @@ const ENDED: Record<EndReason, [string, string]> = {
 
 export function TableScreen({ code, goHome }: { code: string; goHome: () => void }) {
   const [round, setRound] = useState(0)
-  const director = useMemo(() => new Director(code), [code, round])
+  const director = useMemo(() => new Director(code, round > 0), [code, round])
   useEffect(() => () => director.stop(), [director])
   const scene = useSyncExternalStore(director.subscribe, director.get)
   const { sound } = usePrefs()
