@@ -53,6 +53,7 @@ export function Controls(p: Props) {
     )
   }
 
+  if (scene.closing) return <Note text="The betting is over." />
   const inHand = !!seat?.inHand && !seat.folded && !!hand && hand.status !== 'done'
   if (you.leaving)
     return (

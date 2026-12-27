@@ -35,6 +35,8 @@ export interface Scene {
   /** Short messages above seats. */
   talk: Record<string, { id: number; text: string }>
   notice: { id: number; text: string } | null
+  /** The last decision of the hand has been made and the cards are being turned over. */
+  closing: boolean
   /** An action was sent and the answer has not come back yet. */
   sent: boolean
 }
@@ -58,6 +60,7 @@ export class Director {
     focus: null,
     talk: {},
     notice: null,
+    closing: false,
     sent: false,
   }
   readonly link: TableLink
@@ -166,6 +169,7 @@ export class Director {
       dealt: !!h,
       dealing: null,
       gathering: false,
+      closing: false,
       sent: false,
       focus: h?.status === 'done' ? (old.focus ?? h.awards.at(-1) ?? null) : h ? old.focus : null,
       ...(h ? {} : { payouts: [] }),
@@ -191,6 +195,7 @@ export class Director {
     const s = this.scene
     const t = s.table!
     const wait = eventMs(e) * speed
+    if (!s.closing && (e.e === 'reveal' || e.e === 'muck' || e.e === 'award')) this.set({ closing: true })
     switch (e.e) {
       case 'start': {
         this.set({
