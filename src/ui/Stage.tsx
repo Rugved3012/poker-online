@@ -26,6 +26,9 @@ const SAID: Record<Said, string> = {
   allin: 'All in',
 }
 
+/** Widths of the full-size pictures made by art/build.sh. */
+const PIC_WIDTH = { long: 1800, wide: 2000, snug: 1240, mid: 1240, tall: 1240 }
+
 const at = (p: Pt, extra?: React.CSSProperties): React.CSSProperties => ({ transform: `translate(${p.x}px, ${p.y}px)`, ...extra })
 
 export function Stage({ scene, mode, skew, onSeat }: { scene: Scene; mode: Mode; skew: number; onSeat: (seat: number) => void }) {
@@ -53,10 +56,15 @@ export function Stage({ scene, mode, skew, onSeat }: { scene: Scene; mode: Mode;
     <div className="stage" ref={ref}>
       {L && (
         <>
-          <picture>
-            <source srcSet={`/art/${L.shape}-${felt}-s.webp 1x, /art/${L.shape}-${felt}.webp 2x`} />
-            <img className="table-pic" src={`/art/${L.shape}-${felt}.webp`} alt="" draggable={false} style={{ left: L.img.x, top: L.img.y, width: L.img.w, height: L.img.h }} />
-          </picture>
+          <img
+            className="table-pic"
+            src={`/art/${L.shape}-${felt}.webp`}
+            srcSet={`/art/${L.shape}-${felt}-s.webp ${PIC_WIDTH[L.shape] / 2}w, /art/${L.shape}-${felt}.webp ${PIC_WIDTH[L.shape]}w`}
+            sizes={`${Math.round(L.img.w)}px`}
+            alt=""
+            draggable={false}
+            style={{ left: L.img.x, top: L.img.y, width: L.img.w, height: L.img.h }}
+          />
           <div className="lamp" data-on={lit !== null} style={lampStyle(L, lit === null ? null : L.seats[place(lit)].pod)} />
           <div className="felt-name" style={at({ x: L.board.x, y: L.board.y + L.board.h / 2 + (L.mode === 'portrait' ? L.board.h * 0.5 : L.board.h * 0.3) }, { fontSize: L.board.cardW * 0.3 })} data-hide={!!hand || L.mode === 'side'}>
             {APP_NAME}
@@ -120,7 +128,7 @@ export function Stage({ scene, mode, skew, onSeat }: { scene: Scene; mode: Mode;
             )
           })}
 
-          <Caption scene={scene} L={L} />
+          {mode !== 'side' && <Caption scene={scene} style={at({ x: L.board.x, y: L.board.y + L.board.h / 2 + 12 })} />}
         </>
       )}
     </div>
@@ -245,7 +253,7 @@ function Seat({ s, L, i, scene, skew, chance, best, order, dealt }: SeatProps) {
           style={{
             '--to-x': `${from.x}px`,
             '--to-y': `${from.y}px`,
-            transform: hero ? `translate(0, ${L.hero.y - spot.pod.y}px)` : `translate(${avatar * 0.18}px, ${-ph * (s.cards ? 0.98 : 0.62)}px)`,
+            transform: hero ? `translate(0, ${L.hero.y - spot.pod.y}px)` : `translate(${avatar * 0.18}px, ${s.cards ? -ph * 0.42 - cardW * 0.7 : -ph * 0.62}px)`,
           }}
         >
           {[0, 1].map((k) => (
@@ -267,12 +275,6 @@ function Seat({ s, L, i, scene, skew, chance, best, order, dealt }: SeatProps) {
           ))}
         </div>
       )}
-      {chance !== undefined && (
-        <b className="chance" style={hero ? { transform: `translate(calc(-50% + ${L.hero.cardW * 1.35}px), ${L.hero.y - spot.pod.y}px)` } : { transform: `translate(calc(-50% + ${avatar * 0.18}px), ${-ph * 0.98 - L.pod.cardW * 1.05}px)` }}>
-          {chance}%
-        </b>
-      )}
-
       <div className="pod" style={{ width: pw, height: ph, borderRadius: ph / 2 }}>
         <span className="pod-face" style={{ width: avatar, height: avatar }}>
           <Guard id={s.avatar} size={avatar} />
@@ -292,9 +294,15 @@ function Seat({ s, L, i, scene, skew, chance, best, order, dealt }: SeatProps) {
           <span className="pod-name">
             <span>{hero ? 'You' : s.name}</span>
           </span>
-          <span className="pod-stack" data-word={/[a-z]/.test(line)}>
-            {line}
-          </span>
+          {chance === undefined ? (
+            <span className="pod-stack" data-word={/[a-z]/.test(line)}>
+              {line}
+            </span>
+          ) : (
+            <span className="pod-stack chance" title="Chance of winning">
+              {chance}%
+            </span>
+          )}
         </span>
       </div>
 
@@ -336,7 +344,7 @@ function Ring({ size, hand, skew }: { size: number; hand: NonNullable<Scene['tab
 }
 
 /** One line across the table that says who won and with what. */
-function Caption({ scene, L }: { scene: Scene; L: Layout }) {
+export function Caption({ scene, style }: { scene: Scene; style?: React.CSSProperties }) {
   const t = scene.table!
   const f = scene.focus
   if (!f || !t.hand) return null
@@ -344,10 +352,10 @@ function Caption({ scene, L }: { scene: Scene; L: Layout }) {
   const who = f.winners.map((w) => (w.seat === scene.you?.seat ? 'You' : (t.seats[w.seat]?.name ?? 'Player')))
   const you = who[0] === 'You'
   const names = who.length === 1 ? who[0] : who.length === 2 ? `${who[0]} and ${who[1].replace('You', 'you')}` : `${who.length} players`
-  const what = f.pots < 2 ? '' : f.pot === 0 ? ' the main pot' : ' a side pot'
+  const what = f.pots < 2 ? '' : f.pot === 0 ? ' the main pot of' : ' a side pot of'
   const verb = who.length > 1 ? 'split' : you ? 'win' : 'wins'
   return (
-    <div key={`${t.hand.no}-${f.pot}`} className="caption" style={at({ x: L.board.x, y: L.board.y + L.board.h / 2 + (L.mode === 'side' ? 6 : 12) })}>
+    <div key={`${t.hand.no}-${f.pot}`} className="caption" style={style}>
       <strong>
         {names} {verb}
         {what} {chips(f.amount)}

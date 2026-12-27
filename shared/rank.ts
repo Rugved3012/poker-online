@@ -153,6 +153,19 @@ export function describe(h: Pick<HandRank, 'cat' | 'ranks'>): string {
   }
 }
 
+/**
+ * Name of a winning hand that also says why it won when a beaten hand has the same name,
+ * for example "Pair of queens, king kicker".
+ */
+export function describeWin(win: HandRank, beaten: readonly HandRank[]): string {
+  const name = describe(win)
+  const rivals = beaten.filter((b) => b.score < win.score && describe(b) === name)
+  if (!rivals.length) return name
+  const closest = rivals.reduce((a, b) => (b.score > a.score ? b : a))
+  const i = win.ranks.findIndex((r, k) => r !== closest.ranks[k])
+  return win.cat === Cat.Flush ? `${name}, then ${ONE[win.ranks[i]]}` : `${name}, ${ONE[win.ranks[i]]} kicker`
+}
+
 /** Name of what two hole cards make with the board so far, including before the flop. */
 export function describeHolding(hole: readonly Card[], board: readonly Card[]): string {
   if (hole.length !== 2) return ''

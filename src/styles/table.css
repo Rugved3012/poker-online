@@ -82,17 +82,21 @@
   width: 36px;
   height: 36px;
 }
+/* Sideways phones: the corner under the lower left seat is the only place cards never reach. */
 .side .bar-info {
+  position: fixed;
+  left: calc(7px + env(safe-area-inset-left));
+  bottom: calc(4px + env(safe-area-inset-bottom));
   flex-direction: column;
   gap: 0;
   line-height: 1.15;
   text-shadow: 0 1px 3px #000;
 }
 .side .bar-info b {
-  font-size: 0.92rem;
+  font-size: 0.8rem;
 }
 .side .bar-info span {
-  font-size: 0.78rem;
+  font-size: 0.72rem;
 }
 @media (max-width: 480px) {
   .portrait .bar-info {
@@ -423,6 +427,9 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.table:not(.roomy) .pod-stack {
+  font-stretch: 84%;
+}
 .pod-stack[data-word='true'] {
   font-size: 0.78rem;
   font-weight: 600;
@@ -558,16 +565,8 @@
   opacity: 0.38;
   filter: grayscale(0.7);
 }
-.chance {
-  position: absolute;
-  z-index: 5;
-  padding: 1px 8px;
-  border-radius: 20px;
-  background: #fff4dc;
-  color: var(--ink);
-  font-size: 0.86rem;
-  font-variant-numeric: tabular-nums;
-  box-shadow: 0 2px 5px rgb(0 0 0 / 0.4);
+.pod-stack.chance {
+  color: var(--lamp);
 }
 .said,
 .made {
@@ -695,6 +694,23 @@
   color: #fff1d2;
   font-size: 0.9rem;
   font-weight: 600;
+}
+.side .caption {
+  position: static;
+  align-self: center;
+}
+.side .foot:has(.caption) {
+  align-content: space-between;
+}
+.side .caption > * {
+  width: auto;
+  max-width: 100%;
+  translate: none;
+  text-align: center;
+}
+.side .caption span {
+  width: fit-content;
+  margin-inline: auto;
 }
 .roomy .caption strong {
   font-size: 1.32rem;

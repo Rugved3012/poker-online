@@ -39,12 +39,15 @@ const GUARDS: Record<Id, [Icon, string, string]> = {
   crown: [CrownIcon, '#6a5312', 'Crown'],
 }
 
+/** A darker shade for the rim, worked out here because older phones cannot mix colours in CSS. */
+const darker = (hex: string) => `rgb(${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.6)).join(' ')})`
+
 export const guardName = (id: Id) => GUARDS[id][2]
 
 export function Guard({ id, size }: { id: Id; size: number }) {
   const [Icon, colour] = GUARDS[id]
   return (
-    <span className="guard" style={{ width: size, height: size, '--enamel': colour }} aria-hidden="true">
+    <span className="guard" style={{ width: size, height: size, '--enamel': colour, '--enamel-edge': darker(colour) }} aria-hidden="true">
       <Icon size={size * 0.56} weight="fill" />
     </span>
   )

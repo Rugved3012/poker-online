@@ -30,7 +30,7 @@ import { useAwake, useWindow } from './hooks'
 import { modeFor } from './layout'
 import { Help, HostPanel, Invite, Scores, Settings, SitDown } from './Panels'
 import { Sheet } from './Sheet'
-import { Stage } from './Stage'
+import { Caption, Stage } from './Stage'
 
 type Open = 'menu' | 'invite' | 'scores' | 'settings' | 'help' | 'host' | 'chat' | 'sit' | 'leave' | null
 
@@ -193,6 +193,7 @@ export function TableScreen({ code, goHome }: { code: string; goHome: () => void
       />
 
       <section className="foot" aria-label="Your moves">
+        {mode === 'side' && <Caption scene={scene} />}
         {scene.busy ? (
           <div className="ctl ctl-note">
             <p className="ctl-text">You are already playing as {scene.busy} in another window.</p>

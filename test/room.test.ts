@@ -213,6 +213,14 @@ describe('coming back', () => {
     expect(w.host.got.at(-1)).toEqual({ t: 'gone', why: 'replaced' })
   })
 
+  it('a connection that takes up another seat no longer keeps its first one online', () => {
+    const b = w.join('Ravi')
+    const first = b.pid
+    b.say({ t: 'hello', v: PROTOCOL, token: w.host.token, take: true })
+    expect(b.pid).toBe('p1')
+    expect(b.table.seats.find((s) => s?.pid === first)!.online).toBe(false)
+  })
+
   it('a made-up token gets nothing', () => {
     const x = w.connect('0'.repeat(32))
     expect(x.last.you).toBeNull()
@@ -433,6 +441,19 @@ describe('chips and seats', () => {
     w.actor().act('fold')
     w.until(() => w.room.s.handNo === 2 && !!w.room.s.hand)
     expect(w.host.table.hand!.currentBet).toBe(100)
+  })
+
+  it('chips added while new stakes are waiting are counted in the new stakes', () => {
+    startWith('Ravi')
+    const a = w.actor()
+    a.act('raise', 200)
+    w.actor().act('raise', 600)
+    a.act('fold')
+    w.host.say({ t: 'config', cfg: { ...DEFAULT_CONFIG, buyIn: 4000 } })
+    const p = w.room.s.players.find((x) => x.pid === a.pid)!
+    expect(a.you.canAdd).toBe(4000 - p.stack)
+    a.say({ t: 'chips' })
+    expect(p.stack).toBe(4000)
   })
 
   it('pausing lets the hand finish and then waits', () => {

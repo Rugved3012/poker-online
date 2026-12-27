@@ -169,7 +169,7 @@ export function layoutFor(w: number, h: number, mode: Mode, seats: number, hasHe
     if (i === 0 && hasHero) return heroSeat
     const p = around([ax, ay], i / seats, 0.125)
     const pod = px(p.x, p.y)
-    const y = clamp(pod.y, podH / 2 + seatCardW * 0.95 + 3, h - podH / 2 - 4)
+    const y = clamp(pod.y, podH / 2 + seatCardW * 1.2 + 2, h - podH / 2 - 4)
     // The two neighbours move out from behind your own cards.
     const clear = heroCardW + podW / 2 + 2
     if (hasHero && y + podH / 2 > heroCards.y - heroH / 2 && Math.abs(pod.x - cx) < clear) pod.x = cx + Math.sign(pod.x - cx) * clear

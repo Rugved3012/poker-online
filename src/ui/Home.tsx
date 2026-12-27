@@ -45,7 +45,7 @@ export function Home({ go }: { go: (code: string) => void }) {
       </section>
 
       <div className="home-table" aria-hidden="true">
-        <img src={`/art/wide-${p.felt}.webp`} alt="" draggable={false} />
+        <img src={`/art/wide-${p.felt}.webp`} srcSet={`/art/wide-${p.felt}-s.webp 1000w, /art/wide-${p.felt}.webp 2000w`} sizes="(max-width: 899px) 820px, 80vw" alt="" draggable={false} />
         <div className="home-cards">
           {['Ts', 'Js', 'Qs', '4d', '7h'].map((c, i) => (
             <PlayingCard key={c} card={c} w={74} label={false} style={{ '--i': i }} className="home-card" />

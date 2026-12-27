@@ -1,6 +1,6 @@
 import { describe as group, expect, it } from 'vitest'
 import { freshDeck, rankOf, secureRandomInt, shuffle, suitOf, type Card } from '../shared/cards'
-import { describe, describeHolding, rankHand } from '../shared/rank'
+import { describe, describeHolding, describeWin, rankHand } from '../shared/rank'
 import { seeded } from './helpers'
 
 /** A second, deliberately different way to rank five cards, used to check the real one. */
@@ -95,6 +95,17 @@ group('hand ranking', () => {
     expect(rankHand('Ks Js 9s 6s 4s 2s 5d'.split(' ')).ranks).toEqual([13, 11, 9, 6, 4])
     // A straight and a flush that are not the same cards are only a flush.
     expect(name('9s 8s 7d 6s 5s 2s Kd')).toBe('Flush, nine high')
+  })
+
+  it('says which card decided it when two hands have the same name', () => {
+    const board = 'Qs Qh Jd 9s 4h'
+    const win = (a: string, ...rest: string[]) => describeWin(rankHand(`${a} ${board}`.split(' ')), rest.map((r) => rankHand(`${r} ${board}`.split(' '))))
+    expect(win('Kh 2s', '8c 7h')).toBe('Pair of queens, king kicker')
+    expect(win('Jc 2s', '8c 7h')).toBe('Two pair, queens and jacks')
+    expect(win('Kh 2s', 'Kc 3d')).toBe('Pair of queens')
+    const flush = (a: string, b: string) => describeWin(rankHand(`${a} As 9s 4s 2s 7d`.split(' ')), [rankHand(`${b} As 9s 4s 2s 7d`.split(' '))])
+    expect(flush('Ts 3h', '8s 3c')).toBe('Flush, ace high, then ten')
+    expect(flush('Ks 3h', 'Qs 3c')).toBe('Flush, ace high, then king')
   })
 
   it('describes the hole cards before the flop', () => {

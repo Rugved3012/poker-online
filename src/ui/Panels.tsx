@@ -79,8 +79,12 @@ export function Scores({ table }: { table: TableView }) {
             <th scope="col">Result</th>
             <th scope="col">Chips</th>
             <th scope="col">Taken</th>
-            <th scope="col">Hands won</th>
-            <th scope="col">Best pot</th>
+            <th scope="col" className="extra">
+              Hands won
+            </th>
+            <th scope="col" className="extra">
+              Best pot
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -89,15 +93,21 @@ export function Scores({ table }: { table: TableView }) {
             return (
               <tr key={r.pid} data-left={!r.seated}>
                 <th scope="row">
-                  <Guard id={r.avatar} size={28} /> <span>{r.name}</span> {r.bot && <RobotIcon size={16} weight="fill" aria-label="Computer player" />}
+                  <Guard id={r.avatar} size={28} />
+                  <span>
+                    {r.name} {r.bot && <RobotIcon size={15} weight="fill" aria-label="Computer player" />}
+                    <small>
+                      Won {r.won} of {r.hands}
+                    </small>
+                  </span>
                 </th>
                 <td data-net={Math.sign(net)}>{net > 0 ? `+${chips(net)}` : net < 0 ? `−${chips(-net)}` : '0'}</td>
                 <td>{chips(r.chips)}</td>
                 <td>{chips(r.bought)}</td>
-                <td>
+                <td className="extra">
                   {r.won} of {r.hands}
                 </td>
-                <td>{chips(r.biggest)}</td>
+                <td className="extra">{chips(r.biggest)}</td>
               </tr>
             )
           })}

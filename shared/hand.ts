@@ -1,6 +1,6 @@
 import { freshDeck, secureRandomInt, shuffle, type Card, type RandomInt } from './cards'
 import { buildPots, splitPot, type Pot } from './pots'
-import { describe, rankHand, type HandRank } from './rank'
+import { describe, describeWin, rankHand, type HandRank } from './rank'
 
 /**
  * One hand of no-limit Texas Hold'em.
@@ -487,7 +487,10 @@ function showdown(h: HandState, events: HandEvent[]): void {
         pots: pots.length,
         amount: pot.amount,
         winners: winners.map((seat) => ({ seat, amount: shares.get(seat)! })),
-        hand: describe(rank),
+        hand: describeWin(
+          rank,
+          pot.eligible.map((s) => ranks.get(s)!),
+        ),
         best: rank.best,
       },
       events,

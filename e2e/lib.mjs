@@ -37,6 +37,8 @@ export class Player {
     return this
   }
   async newPage() {
+    // Older messages are kept for the secrecy check but no longer say how things stand.
+    this.since = this.frames.length
     this.page = await this.ctx.newPage()
     this.page.setDefaultTimeout(15000)
     this.page.on('pageerror', (e) => this.errors.push(`${this.name}: ${e.message}`))
@@ -45,7 +47,7 @@ export class Player {
     return this.page
   }
   get last() {
-    return this.frames.findLast((f) => f.t === 'up')
+    for (let i = this.frames.length - 1; i >= this.since; i--) if (this.frames[i].t === 'up') return this.frames[i]
   }
   get hand() {
     return this.last?.table.hand

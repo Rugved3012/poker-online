@@ -211,7 +211,10 @@ export class Room {
         o.send({ t: 'gone', why: 'replaced' })
         o.close(4001, 'replaced')
       }
+      const was = this.player(c.pid)
       this.bind(c, p, now)
+      // This connection spoke for someone else until now, so that person has gone.
+      if (was && was !== p && was.offAt === null && !this.conns().some((o) => o.id !== c.id && o.pid === was.pid)) was.offAt = now
     }
     c.send({ t: 'welcome', pid: c.pid })
     this.dirty = true
@@ -498,7 +501,7 @@ export class Room {
 
   private addChips(p: Player): void {
     p.adding = false
-    const add = this.s.cfg.buyIn - p.stack
+    const add = (this.s.nextCfg ?? this.s.cfg).buyIn - p.stack
     if (add <= 0) return
     p.stack += add
     p.bought += add
