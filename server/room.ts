@@ -389,7 +389,14 @@ export class Room {
   private sit(c: Conn, m: Extract<ClientMsg, { t: 'sit' }>, now: number): void {
     const s = this.s
     let p = this.player(c.pid)
-    if (p?.seat !== null && p) return
+    if (p && p.seat !== null) {
+      // Changed their mind before the place was given up.
+      if (p.leaving) {
+        p.leaving = false
+        this.say('info', `${p.name} stays`)
+      }
+      return
+    }
     const seat = this.freeSeat(m.seat)
     if (seat === null) throw new Oops('Every seat is taken. You can watch until one is free.')
     if (p) {
@@ -513,12 +520,17 @@ export class Room {
   private standUp(p: Player, now: number, why: string): void {
     if (p.seat === null || p.leaving) return
     this.say('info', `${p.name} ${why}`)
-    if (this.playing(p)) {
+    if (this.playing(p, true)) {
+      // The place stays until the next hand, so the result on the table still makes sense.
       p.leaving = true
-      this.push(leaveHand(this.s.hand!, p.seat), now)
+      if (this.playing(p)) this.push(leaveHand(this.s.hand!, p.seat), now)
     } else this.freeUp(p)
     this.dirty = true
     if (this.s.host === p.pid) this.passHost()
+  }
+
+  private clearLeavers(): void {
+    for (const p of this.seated()) if (p.leaving) this.freeUp(p)
   }
 
   private freeUp(p: Player): void {
@@ -644,8 +656,8 @@ export class Room {
         p.won++
         p.biggest = Math.max(p.biggest, got)
       }
-      if (p.leaving) this.freeUp(p)
-      else if (p.adding) this.addChips(p)
+      if (p.leaving) continue
+      if (p.adding) this.addChips(p)
       else if (p.bot && p.stack === 0) this.addChips(p)
     }
     s.nextAt = doneAt + PACE.betweenHands
@@ -747,6 +759,7 @@ export class Room {
       }
       if (s.nextAt !== null && now >= s.nextAt) {
         s.nextAt = null
+        this.clearLeavers()
         s.hand = null
         s.handPids = {}
         this.dirty = true
@@ -798,6 +811,7 @@ export class Room {
   private plan(now: number): void {
     const s = this.s
     if (s.hand && s.hand.status !== 'done') return
+    if (s.nextAt === null) this.clearLeavers()
     const go = this.canDeal()
     if (go && s.nextAt === null) {
       s.nextAt = now + FIRST_DEAL_MS

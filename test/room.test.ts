@@ -410,6 +410,19 @@ describe('chips and seats', () => {
     expect(rec.stack).toBeGreaterThan(0)
   })
 
+  it('someone who leaves right after a hand stays visible until the next one, and may change their mind', () => {
+    const [a, b] = startWith('Ravi', 'Mina')
+    while (w.room.s.hand!.status === 'betting') w.actor().act('fold')
+    b.say({ t: 'leave' })
+    expect(a.table.seats.some((s) => s?.pid === b.pid)).toBe(true)
+    b.say({ t: 'sit', name: 'Ravi', avatar: 'moon' })
+    expect(b.you.leaving).toBe(false)
+    b.say({ t: 'leave' })
+    w.until(() => w.room.s.handNo === 2 && !!w.room.s.hand)
+    expect(a.table.seats.some((s) => s?.pid === b.pid)).toBe(false)
+    expect(a.table.seats.filter((s) => s?.inHand)).toHaveLength(2)
+  })
+
   it('a newcomer waits for the big blind, or pays it to come in at once', () => {
     startWith('Ravi', 'Mina', 'Joel')
     const n1 = w.join('Late')
@@ -505,7 +518,7 @@ describe('hidden cards', () => {
   const isUp = (m: ServerMsg): m is Up => m.t === 'up'
 
   /** Plays random actions for every human seat until `hands` hands are over. */
-  function playRandom(hands: number, seed: number, seats = 6) {
+  function playRandom(hands: number, seed: number, seats = 6, comings = false) {
     w = new World({ seats }, seed)
     const rnd = seeded(seed * 7 + 1)
     const players = [w.host]
@@ -521,6 +534,9 @@ describe('hidden cards', () => {
           holes: new Map(s.hand.players.map((p) => [s.handPids[p.seat], [...p.cards]])),
           deck: [...s.hand.deck],
         })
+      // People come and go: some leave in the middle of a hand or right after winning one.
+      if (comings && rnd(40) === 0) players[1 + rnd(players.length - 1)].say({ t: 'leave' })
+      for (const x of players) if (x.you.seat === null && rnd(12) === 0) x.say({ t: 'sit', name: 'again', avatar: 'moon' })
       const p = w.actor()
       if (!p) {
         for (const x of players) if (x.you && x.you.stack === 0 && x.you.canAdd && !x.you.adding && rnd(2)) x.say({ t: 'chips' })
@@ -547,15 +563,22 @@ describe('hidden cards', () => {
     let checked = 0
     let revealed = 0
     for (const seed of [1, 2, 3, 4]) {
-      const { players, watcher, truth } = playRandom(100, seed, 3 + seed)
+      const { players, watcher, truth } = playRandom(100, seed, 3 + seed, seed > 2)
       for (const b of [...players, watcher]) {
+        /** Everything this browser has seen turned over in the current hand. */
+        let faceUp = new Set<string>()
+        let hand = 0
         for (const m of b.got) {
           if (!isUp(m) || !m.table.hand) continue
           const h = m.table.hand
           const t = truth.get(h.no)
           if (!t) continue
           const text = JSON.stringify({ table: m.table, you: m.you, ev: m.ev })
-          const faceUp = new Set([...h.board, ...m.table.seats.flatMap((s) => s?.cards ?? [])])
+          if (h.no !== hand) {
+            hand = h.no
+            faceUp = new Set()
+          }
+          for (const c of [...h.board, ...m.table.seats.flatMap((s) => s?.cards ?? [])]) faceUp.add(c)
           // The written log: every card named since this hand began must be face up by now.
           let lines = m.log.filter((l) => l.k !== 'chat')
           const start = lines.findIndex((l) => l.k === 'hand' && l.text === `Hand ${h.no}`)

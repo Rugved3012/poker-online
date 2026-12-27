@@ -54,7 +54,14 @@ export function Controls(p: Props) {
   }
 
   const inHand = !!seat?.inHand && !seat.folded && !!hand && hand.status !== 'done'
-  if (you.leaving) return <Note text="You are leaving when this hand ends." />
+  if (you.leaving)
+    return (
+      <Note text="You leave the table when this hand is over.">
+        <button className="btn quiet" disabled={!online} onClick={() => send({ t: 'sit', name: you.name, avatar: you.avatar })}>
+          Stay after all
+        </button>
+      </Note>
+    )
   if (!inHand && you.stack === 0 && hand?.status !== 'runout' && !(seat?.inHand && hand && hand.status !== 'done'))
     return (
       <Note text={you.adding ? 'New chips arrive with the next hand.' : 'You are out of chips.'}>

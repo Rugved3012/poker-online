@@ -250,12 +250,20 @@ try {
       }
   const boards = new Map()
   for (const p of everyone) for (const f of p.frames) if (f.t === 'up' && f.table.hand) if ((boards.get(f.table.hand.no)?.length ?? 0) < f.table.hand.board.length) boards.set(f.table.hand.no, f.table.hand.board)
-  for (const p of everyone)
+  for (const p of everyone) {
+    // Cards this browser has already seen turned over. A winner who shows and then leaves the seat
+    // is still named in the result, so what was once face up counts as face up until the next hand.
+    let up = new Set()
+    let upNo = 0
     for (const f of p.frames) {
       if (f.t !== 'up' || !f.table.hand) continue
       const { no, board } = f.table.hand
       const text = JSON.stringify([f.table, f.you, f.ev])
-      const up = new Set([...board, ...f.table.seats.flatMap((s) => s?.cards ?? [])])
+      if (no !== upNo) {
+        up = new Set()
+        upNo = no
+      }
+      for (const c of [...board, ...f.table.seats.flatMap((s) => s?.cards ?? [])]) up.add(c)
       for (const [name, cards] of holes.get(no) ?? [])
         for (const c of cards) {
           looked++
@@ -263,6 +271,7 @@ try {
         }
       for (const c of boards.get(no) ?? []) if (!up.has(c) && !(f.you?.cards ?? []).includes(c) && text.includes(`"${c}"`)) throw new Error(`FAILED: ${p.name} was sent ${c} before it was dealt`)
     }
+  }
   ok(looked > 1000, `${looked} checks of real network traffic over ${holes.size} hands: nobody was sent a hidden or coming card`)
   const errors = everyone.flatMap((p) => p.errors)
   ok(errors.length === 0, `no errors in any browser${errors.length ? `: ${errors.join('; ')}` : ''}`)
