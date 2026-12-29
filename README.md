@@ -55,6 +55,7 @@ There are two ways. Both run the same table from `server/room.ts`.
 `vercel.json` holds the settings, and every push to `main` publishes the site. The tables need a Redis store
 that all copies of the server share. In the Vercel project open **Storage**, choose **Create Database**, then
 **Upstash** and **Redis**, and connect it to this project. That sets `REDIS_URL` or `KV_URL`. Then deploy once more.
+The store should be in the same region as the server (`regions` in `vercel.json`, Mumbai), because every move is saved there.
 Without a store the pages load, but no table can be opened.
 
 What Vercel does differently, and how the game deals with it:
@@ -108,6 +109,8 @@ Why not Render: its free servers fall asleep after 15 minutes and lose what they
 | `npm run build` | Type check and production build. |
 | `npm run test:browsers` | Five separate Chrome windows play a real table. About ten minutes, because it waits for a natural split pot. `FAST=1` skips that wait. |
 | `node e2e/vercel.mjs run` | The same rehearsal with the Vercel version, over two copies of the server. |
+| `node e2e/long.mjs https://… 9` | Three people play nine minutes on a published site. Nobody may lose a connection or a move. |
+| `node e2e/live.mjs https://…` | Opens a table on a published site and times the answers. |
 | `node e2e/panels.mjs` | With `npm run dev -- --port 5181` running: opens every page and panel at 12 screen sizes and looks for anything cut off or out of reach. |
 | `node e2e/solo.mjs desktop 5 Hard` | With the dev server running: a game against computers from the home page on. |
 | `node e2e/odd.mjs` | Also with the dev server running: the same seat in two windows, removing a player, a closed table, wrong codes. |

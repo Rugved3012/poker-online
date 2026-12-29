@@ -33,10 +33,10 @@ const person = async (name, size, opts) => {
   return p
 }
 
-/** Every chip at the table was bought at the table. Checked whenever a hand is over. */
+/** Every chip at the table was bought at the table, whether it is in front of somebody or in the pot. */
 const chipsAddUp = (p) => {
-  const s = p.last.table.scores
-  return s.reduce((n, x) => n + x.chips, 0) === s.reduce((n, x) => n + x.bought, 0)
+  const { scores: s, hand } = p.last.table
+  return s.reduce((n, x) => n + x.chips, 0) + (hand?.total ?? 0) === s.reduce((n, x) => n + x.bought, 0)
 }
 const over = async (p, no) => p.until(() => p.hand && (p.hand.no > no || (p.hand.no === no && p.hand.status === 'done')), 90000, `for hand ${no} to end`)
 const newHand = async (p, no) => p.until(() => p.hand?.no > no && p.hand.status === 'betting', 60000, `for the hand after ${no}`)
@@ -98,13 +98,13 @@ try {
   await a.page.locator('.moves').waitFor()
 
   /* ---------- Everyone all in: side pots ---------- */
-  while (asha.hand.status === 'betting') {
-    const p = await nextActor(four)
-    await p.act(p.you.legal.canRaise ? 'raise' : 'call', 'all')
+  // Over the internet the news that betting has ended takes a moment, so wait for one or the other.
+  const betting = () => asha.hand.no === 2 && asha.hand.status === 'betting'
+  while (betting()) {
+    const p = actor(four)
+    if (p) await p.act(p.you.legal.canRaise ? 'raise' : 'call', 'all')
     await pause(150)
-    if (!actor(four)) await pause(700)
   }
-  await asha.until(() => asha.hand.status !== 'betting')
   await ravi.page.locator('.chance').first().waitFor()
   await pause(500)
   await Promise.all([ravi.shot('3-allin-desktop'), mina.shot('3-allin-sideways'), asha.shot('3-allin-phone'), joel.shot('3-allin-tablet')])
@@ -281,6 +281,8 @@ try {
     await pause(500)
     await ravi.shot('7-split-desktop')
   } else await passive(() => asha.hand.no >= 6 && asha.hand.status === 'done', 240_000)
+  // The split may have come up in an earlier hand, so this one is played to its end first.
+  await passive(() => asha.hand.status === 'done', 120_000)
   await over(asha, asha.hand.no)
   ok(chipsAddUp(asha), 'the chips still add up')
 
@@ -332,6 +334,9 @@ try {
   console.error(`\n${e.stack}`)
   for (const p of everyone) await p.shot(`fail-${p.name}`).catch(() => {})
   console.error(everyone.flatMap((p) => p.errors))
+  // What happened at the table, as the host's browser was told.
+  const lines = new Map(everyone[0]?.frames.filter((f) => f.t === 'up').flatMap((f) => f.log.map((l) => [l.id, l.text])))
+  console.error([...lines.values()].slice(-45).join('\n'))
   process.exitCode = 1
 } finally {
   await browser.close()
