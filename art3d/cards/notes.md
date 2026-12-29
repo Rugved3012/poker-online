@@ -1,0 +1,1 @@
+Run python finish.py with Pillow and NumPy to rebuild the textures and contact sheet from masters/. The courts use four flat inks on warm white, with a diagonal braid joining each portrait to its rotated copy. I inspected the contact sheet and verified the dimensions and exact half-turn symmetry of all thirteen PNGs, including the five percent margins on the back.

@@ -44,7 +44,6 @@ export interface Scene {
 }
 
 type Up = Extract<ServerMsg, { t: 'up' }>
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export class Director {
@@ -71,6 +70,7 @@ export class Director {
   private queue: Up[] = []
   private running = false
   private stopped = false
+  private hurry: (() => void) | null = null
   private ids = 0
   private lastTurn = ''
 
@@ -99,6 +99,11 @@ export class Director {
   private receive(m: ServerMsg) {
     switch (m.t) {
       case 'up':
+        if (m.all) {
+          // A complete picture makes everything before it old news, also what is moving right now.
+          this.queue.length = 0
+          this.hurry?.()
+        }
         this.queue.push(m)
         void this.run()
         break
@@ -127,6 +132,19 @@ export class Director {
     setTimeout(() => this.scene.sent && this.set({ sent: false }), 3500)
   }
 
+  /** Waits, unless the scene is called off in the meantime. */
+  private sleep(ms: number) {
+    return new Promise<void>((done) => {
+      const end = () => {
+        clearTimeout(id)
+        this.hurry = null
+        done()
+      }
+      const id = setTimeout(end, ms)
+      this.hurry = end
+    })
+  }
+
   private async run() {
     if (this.running) return
     this.running = true
@@ -136,7 +154,10 @@ export class Director {
       if (!skip && m.ev.length) {
         const speed = (this.queue.length > 1 ? 0.45 : 1) * (calm() ? 0.6 : 1)
         try {
-          for (const e of m.ev) await this.show(e, m, speed)
+          for (const e of m.ev) {
+            if (this.queue[0]?.all) break
+            await this.show(e, m, speed)
+          }
         } catch (err) {
           console.error(err)
         }
@@ -263,15 +284,15 @@ export class Director {
         play('chip', 0, 0.7)
         this.hand({ total: Math.max(0, (t.hand?.total ?? 0) - e.amount) })
         this.seat(e.seat, { bet: e.bet, allIn: false }, { payouts: [{ id: ++this.ids, seat: e.seat, amount: e.amount, from: 'bet' }] })
-        await sleep(wait * 0.8)
+        await this.sleep(wait * 0.8)
         this.seat(e.seat, { stack: e.stack }, { payouts: [] })
-        await sleep(wait * 0.2)
+        await this.sleep(wait * 0.2)
         return
       case 'collect':
         if (t.seats.some((x) => x && x.bet > 0)) {
           play('sweep')
           this.set({ gathering: true })
-          await sleep(wait * 0.85)
+          await this.sleep(wait * 0.85)
         }
         {
           const now = this.scene.table!
@@ -284,7 +305,7 @@ export class Director {
             },
           })
         }
-        await sleep(wait * 0.15)
+        await this.sleep(wait * 0.15)
         return
       case 'street':
         e.cards.forEach((_, i) => {
@@ -292,7 +313,7 @@ export class Director {
           play('flip', (260 + i * 150) * speed, 0.8)
         })
         this.hand({ street: e.street, board: [...(t.hand?.board ?? []), ...e.cards] })
-        await sleep(wait)
+        await this.sleep(wait)
         this.set({ seen: this.scene.table!.hand?.board.length ?? 0 })
         return
       case 'reveal':
@@ -313,14 +334,14 @@ export class Director {
           { awards: [...h.awards, e.award], pots: h.pots.map((p, i) => (i === e.award.pot || e.award.pots === 1 ? { ...p, amount: 0 } : p)), total: Math.max(0, h.total - e.award.amount) },
           { focus: e.award, payouts: e.award.winners.map((w) => ({ id: ++this.ids, seat: w.seat, amount: w.amount, from: 'pot' as const })) },
         )
-        await sleep(Math.min(620, wait * 0.4))
+        await this.sleep(Math.min(620, wait * 0.4))
         {
           const now = this.scene.table!
           this.set({
             table: { ...now, seats: now.seats.map((x) => (x && e.stacks.some((k) => k.seat === x.seat) ? { ...x, stack: e.stacks.find((k) => k.seat === x.seat)!.stack } : x)) },
           })
         }
-        await sleep(Math.max(0, wait - Math.min(620, wait * 0.4)))
+        await this.sleep(Math.max(0, wait - Math.min(620, wait * 0.4)))
         this.set({ payouts: [] })
         return
       }
@@ -328,6 +349,6 @@ export class Director {
         this.hand({ status: 'done', toAct: null, pots: [], total: 0 })
         return
     }
-    await sleep(wait)
+    await this.sleep(wait)
   }
 }

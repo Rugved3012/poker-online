@@ -5,17 +5,17 @@ import type { HandEvent } from './hand'
  * and the server uses the same numbers so nobody's thinking time runs while cards are still moving.
  */
 export const PACE = {
-  post: 160,
-  dealCard: 85,
-  dealSettle: 420,
-  act: 380,
-  refund: 360,
-  collect: 520,
-  flop: 1050,
-  card: 700,
-  reveal: 620,
-  muck: 320,
-  award: 1900,
+  post: 260,
+  dealCard: 150,
+  dealSettle: 760,
+  act: 640,
+  refund: 520,
+  collect: 800,
+  flop: 1500,
+  card: 1050,
+  reveal: 720,
+  muck: 460,
+  award: 2300,
   /** Pause before each street when players are all in. */
   suspense: { flop: 900, turn: 1300, river: 1900, showdown: 1300 },
   /** Rest between the last chip moving and the next hand. */

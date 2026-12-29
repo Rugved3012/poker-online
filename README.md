@@ -1,6 +1,8 @@
 # Poker Online
 
-No-limit Texas Hold'em for friends, on any phone or computer. Open a table, send the link, play.
+No-limit Texas Hold'em for friends in a real-looking 3D card room, on any phone or computer. A dealer
+deals the cards by hand, your friends sit round the table as real-looking people, and everybody pushes
+their own chips. Open a table, send the link, play.
 
 **Play chips only.** No money goes in or out, and there is nothing to buy.
 
@@ -24,7 +26,21 @@ The game opens in your browser. The window also shows an address such as `http:/
 phones and computers on the same Wi-Fi can open that address and join. If Windows asks about
 network access, choose "Private networks". Press Ctrl+C to stop.
 
-Nobody around? Open a table and press "Add computer" to play against computer players.
+## Play against computers
+
+Choose "With computers" on the home page, pick one to eight opponents and how good they are, and press
+"Deal me in". There is no clock while you are the only person at the table, and after folding "Next hand"
+skips the rest. The level can be changed during the game under Host controls. At a table with friends,
+"Add computer" fills empty chairs.
+
+| Level | How it plays |
+| --- | --- |
+| Easy | Calls a lot, rarely raises, misjudges hands. |
+| Normal | Sensible and a little predictable. |
+| Hard | Position, pot odds, likely hands of the others, well-timed bluffs. |
+
+Every level sees only what a person in that seat would see. Measured one against one with the same decks
+dealt to both sides: Hard beats Normal by about 50 big blinds per 100 hands, Normal beats Easy by about 40.
 
 ## Put it on the internet
 
@@ -67,6 +83,7 @@ and Vercel's free plan ends every live connection after five minutes.
 | `npm run build` | Type check and production build. |
 | `npm run test:browsers` | Five separate Chrome windows play a real table. About ten minutes, because it waits for a natural split pot. `FAST=1` skips that wait. |
 | `node e2e/panels.mjs` | With `npm run dev -- --port 5181` running: opens every page and panel at 12 screen sizes and looks for anything cut off or out of reach. |
+| `node e2e/solo.mjs desktop 5 Hard` | With the dev server running: a game against computers from the home page on. |
 | `node e2e/odd.mjs` | Also with the dev server running: the same seat in two windows, removing a player, a closed table, wrong codes. |
 
 What the tests cover:
@@ -87,7 +104,7 @@ What the tests cover:
 - A player's browser is sent its own two cards, the cards lying face up, and nothing else. The view for
   each player is built field by field in `server/room.ts`, so a secret cannot slip in by accident.
 - Beaten hands that are not shown stay secret.
-- Computer players get exactly what a person in that seat would see.
+- Computer players get exactly what a person in that seat would see, at every level.
 - Friends who talk to each other outside the game can still cheat, as at any table.
 
 ## House rules
@@ -117,10 +134,43 @@ Edit `APP_NAME` in `shared/config.ts`. For the icon label on a phone also change
 | --- | --- |
 | `shared/` | Cards, hand ranking, pots, the hand itself, blinds, messages. No network, no screen. |
 | `server/` | `room.ts` is the table. `worker.ts` connects it to Cloudflare. `bot.ts` is the computer players. |
-| `src/` | The website. `scene.ts` turns server messages into animation, `ui/layout.ts` places everything. |
-| `art/` | Blender and drawing scripts that made the pictures in `public/art`. `sh art/build.sh` remakes them. |
+| `src/` | The website. `scene.ts` plays server messages one after another, `three/` is the 3D card room. |
+| `art3d/` | Scripts that made the 3D files in `public/3d`. |
+| `art/` | Scripts for the flat table in `public/art`, used when a device has no 3D. |
 | `test/`, `e2e/` | Tests without and with browsers. |
 
-Everything you see and hear was made for this project: the table and chips were modelled and rendered,
-the cards drawn, the sounds generated in the browser. The fonts (Besley and Archivo, SIL Open Font
-License) and icons (Phosphor, MIT) are free to use.
+## The 3D card room
+
+| File | What it does |
+| --- | --- |
+| `src/three/cardroom.ts` | The director: who sits where, dealing, betting, folding, showing and paying. |
+| `src/three/person.ts` | A person: recorded movement, head and eyes, reaching with a hand, faces, hair and skin. Your own body is one too, with only its arms shown. |
+| `src/three/lens.ts` | The film camera: contact shadows, background blur, glow, colours and grain. |
+| `src/three/props.ts` | Whisky glasses and the dealer's chip tray. |
+| `src/three/places.ts` | Table size, camera and chairs for every screen shape. |
+| `src/three/room.ts`, `cards3d.ts`, `chips3d.ts` | Room, table and lamp; cards; chips. |
+| `src/ui/Stage3D.tsx` | Puts the room on the page, with a name plate for everybody. |
+
+The first visit loads about 8 to 11 MB for the room. Each person at the table adds about 1.2 MB on a phone
+and 2.2 MB on a computer, which gets sharper skin and cloth. After that it comes from the browser's own store. Phones draw
+fewer pixels, and a device that cannot keep up gives up blur, sharpness, contact shadows and moving
+shadows, in that order. A device without 3D gets the flat table
+in `src/ui/Stage.tsx`.
+
+How the 3D files are made (Blender 4.5 and Python with Pillow and NumPy; the downloads live in
+`art3d/assets.local`, which is not in git):
+
+1. `art3d/export_people.py` runs inside Blender, and so does `art3d/lounge.py` (the room with the bar and its light).
+2. `art3d/code_room.py` (first in Blender, then in Python), `python art3d/skins.py` and `node art3d/pack3d.mjs`
+   make the small files in `public/3d`.
+3. `node art3d/deck.mjs` prints the deck, using the court cards in `art3d/cards`.
+4. With `npm run dev -- --port 5181` running: `node art3d/portraits.mjs` photographs the characters and
+   `node art3d/stills.mjs` takes pictures for the home page.
+
+## Credits
+
+The people and their movements come from Microsoft's Rocketbox library (MIT licence) and the furniture and
+materials from Poly Haven (public domain). The notices are in `public/licenses.txt` and must stay there.
+The court cards, the card back, the emblem on the cloth and the dealer's uniform were painted for this game with Codex. The chips,
+the number cards and the sounds are made by code in this project. The fonts (Besley and Archivo, SIL Open
+Font License) and icons (Phosphor, MIT) are free to use.

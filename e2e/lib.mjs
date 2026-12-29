@@ -20,7 +20,7 @@ export const SCREENS = {
   wide: { width: 1920, height: 1080 },
 }
 
-export const launch = () => chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=no-user-gesture-required'] })
+export const launch = () => chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=no-user-gesture-required', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] })
 
 export class Player {
   frames = []

@@ -1,4 +1,4 @@
-/* Poker Online: a leather-railed table in lamplight on a card room carpet.
+/* Poker Online: a private card room at night, lit by the lamp over the table.
    Paper = the ivory of the cards. Lamp = the light over the table, used only for "look here". */
 :root {
   --paper: #f7efdf;
@@ -32,7 +32,7 @@ body,
 body {
   margin: 0;
   color: var(--cream);
-  background: #2a0e17;
+  background: #0c0605;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -79,12 +79,10 @@ button:disabled {
 }
 
 /* The room */
-.table,
-.home,
 .ended {
   background:
-    radial-gradient(120% 90% at 50% 42%, rgb(18 6 9 / 0.1) 0%, rgb(14 5 7 / 0.62) 62%, rgb(10 4 5 / 0.9) 100%),
-    url(/art/carpet.webp) center / 230px;
+    linear-gradient(rgb(12 6 5 / 0.72), rgb(12 6 5 / 0.9)),
+    url(/art/home-m.webp) 20% 50% / cover #0c0605;
 }
 
 /* Buttons are thick plaques that move when pressed. */
@@ -312,21 +310,63 @@ fieldset {
   margin: 16px 0 0;
   min-width: 0;
 }
-.guards > div {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 8px clamp(5px, 2%, 10px);
-  justify-items: center;
-}
-.guards label {
-  position: relative;
+.face {
   display: block;
-  width: 100%;
-  max-width: 42px;
-  border-radius: 50%;
+  flex: none;
+  object-fit: cover;
+  object-position: 50% 12%;
+  border-radius: 9px;
+  background: #1c100b;
+}
+.who {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+.who > .face {
+  width: 84px;
+  height: 105px;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.4);
+}
+.cast {
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.cast legend {
+  padding: 0;
+  margin-bottom: 7px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.cast > div {
+  position: relative;
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 3px 3px 9px;
+  margin: 0 -3px;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+}
+.cast label {
+  position: relative;
+  flex: none;
   cursor: pointer;
 }
-.guards input,
+.cast .face {
+  width: 54px;
+  height: 68px;
+  opacity: 0.72;
+  transition: opacity 0.15s;
+}
+.cast label:hover .face {
+  opacity: 1;
+}
+.cast input,
 .opts input {
   position: absolute;
   opacity: 0;
@@ -336,36 +376,15 @@ fieldset {
   margin: 0;
   cursor: pointer;
 }
-.guards .guard {
-  width: 100% !important;
-  height: auto !important;
-  aspect-ratio: 1;
+.cast input:checked + .face {
+  opacity: 1;
+  outline: 3px solid var(--lamp);
 }
-.guards .guard svg {
-  width: 56%;
-  height: 56%;
+.sheet .cast input:checked + .face {
+  outline-color: var(--oxblood);
 }
-.guards input:checked + .guard {
-  outline: 3px solid var(--oxblood);
-  outline-offset: 2px;
-}
-.guards input:focus-visible + .guard {
-  outline: 3px solid var(--spruce);
-  outline-offset: 2px;
-}
-.guard {
-  display: grid;
-  place-items: center;
-  flex: none;
-  border-radius: 50%;
-  color: #fff3d9;
-  background:
-    radial-gradient(circle at 34% 26%, rgb(255 255 255 / 0.38), transparent 42%),
-    radial-gradient(circle, var(--enamel) 58%, var(--enamel-edge) 63%, #e2c078 64%, #a87a33 82%, #f0d798 88%, #7d561f 100%);
-  box-shadow: 0 2px 5px rgb(0 0 0 / 0.4);
-}
-.guard svg {
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.45));
+.cast input:focus-visible + .face {
+  outline: 3px solid #fff;
 }
 .opts > div {
   display: flex;

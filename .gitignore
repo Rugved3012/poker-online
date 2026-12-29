@@ -8,3 +8,11 @@ dist
 .claude
 art/render
 e2e/out
+
+# Downloaded people, motions and room models (large, see art3d)
+art3d/assets.local/
+__pycache__/
+art3d/dealer/tex/*.tga
+art3d/**/*.log
+art3d/critic/**/*.jpg
+art3d/critic/**/*.png

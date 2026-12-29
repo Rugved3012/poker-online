@@ -9,6 +9,8 @@ import {
   NAME_MAX,
   PROTOCOL,
   type Avatar,
+  type Level,
+  type Solo,
   type TableConfig,
 } from '../shared/config'
 import {
@@ -93,6 +95,9 @@ export interface RoomState {
   started: boolean
   paused: boolean
   locked: boolean
+  /** Missing in tables saved by an older version. */
+  solo?: boolean
+  level?: Level
   players: Player[]
   nextPid: number
   handNo: number
@@ -122,6 +127,8 @@ const HOST_HANDOVER_MS = 90_000
 export const TABLE_EXPIRY_MS = 24 * 3600_000
 const AWAY_ACT_MS = 700
 const FIRST_DEAL_MS = 1200
+/** Long enough to see who took the pot. */
+const SKIP_DEAL_MS = 900
 const LOG_KEEP = 80
 const MAX_PLAYERS = 60
 
@@ -156,6 +163,7 @@ export class Room {
     host: { name: string; avatar: Avatar },
     now: number,
     deps: Deps = {},
+    solo: Solo | null = null,
   ): { state: RoomState; pid: string; token: string } {
     const state: RoomState = {
       v: 1,
@@ -185,6 +193,11 @@ export class Room {
     const p = room.addPlayer(host.name, host.avatar, false, 0, now)
     p.offAt = now
     state.host = p.pid
+    if (solo) {
+      state.solo = true
+      state.level = solo.level
+      for (let i = 0; i < solo.bots; i++) room.addBot(undefined, now)
+    }
     return { state, pid: p.pid, token: p.token }
   }
 
@@ -374,16 +387,37 @@ export class Room {
       }
       case 'bot': {
         hostOnly()
-        const seat = this.freeSeat(m.seat)
-        if (seat === null) throw new Oops('Every seat is taken.')
-        const names = BOT_NAMES.filter((x) => !s.players.some((p) => p.name === x))
-        const name = names.length ? names[this.rnd(names.length)] : `Computer ${s.nextPid}`
-        const p = this.addPlayer(name, AVATARS[this.rnd(AVATARS.length)], true, seat, now)
-        this.say('info', `${p.name}, a computer player, sat down`)
+        this.addBot(m.seat, now)
         break
       }
+      case 'skip':
+        if (!this.canSkip(me)) return
+        this.finishHand(now)
+        // Everybody gets the finished table at once instead of every single move.
+        this.ev = []
+        for (const o of this.conns()) this.sendFull(o, now)
+        this.dirty = false
+        s.nextAt = now + SKIP_DEAL_MS
+        return
+      case 'level':
+        hostOnly()
+        if ((s.level ?? 'normal') === m.level) return
+        s.level = m.level
+        this.say('info', `The computer players now play at the ${m.level} level`)
+        break
     }
     this.dirty = true
+  }
+
+  private addBot(want: number | undefined, now: number): void {
+    const s = this.s
+    const seat = this.freeSeat(want)
+    if (seat === null) throw new Oops('Every seat is taken.')
+    const names = BOT_NAMES.filter((x) => !s.players.some((p) => p.name === x))
+    const name = names.length ? names[this.rnd(names.length)] : `Computer ${s.nextPid}`
+    const looks = BOT_LOOKS[name] ?? AVATARS
+    const p = this.addPlayer(name, looks[this.rnd(looks.length)], true, seat, now)
+    this.say('info', `${p.name}, a computer player, sat down`)
   }
 
   private sit(c: Conn, m: Extract<ClientMsg, { t: 'sit' }>, now: number): void {
@@ -401,6 +435,7 @@ export class Room {
     if (seat === null) throw new Oops('Every seat is taken. You can watch until one is free.')
     if (p) {
       // Same person sitting down again: the stack is the one they stood up with.
+      p.avatar = this.freeLook(p.avatar)
       p.seat = seat
       p.out = false
       p.misses = 0
@@ -419,6 +454,11 @@ export class Room {
       if (!s.players.some((x) => x.pid === s.host && x.seat !== null)) s.host = p.pid
     }
     this.say('info', `${p.name} sat down`)
+    // Somebody who was playing without a clock gets their full time from now on.
+    if (s.turn && s.hand?.status === 'betting' && this.seated().filter((x) => !x.bot).length === 2) {
+      s.turn.from = Math.max(now, s.turn.from)
+      s.turn.ends = s.turn.from + s.cfg.turnSecs * 1000
+    }
     this.dirty = true
   }
 
@@ -426,6 +466,14 @@ export class Room {
 
   private player(pid: string | null | undefined): Player | undefined {
     return pid ? this.s.players.find((p) => p.pid === pid) : undefined
+  }
+
+  /** Nobody at the table looks like somebody else, so a character that is taken becomes another one. */
+  private freeLook(want: Avatar): Avatar {
+    const used = new Set(this.s.players.filter((p) => p.seat !== null).map((p) => p.avatar))
+    if (!used.has(want)) return want
+    const free = AVATARS.filter((a) => !used.has(a))
+    return free.length ? free[this.rnd(free.length)] : want
   }
 
   private addPlayer(rawName: string, avatar: Avatar, bot: boolean, seat: number, now: number): Player {
@@ -438,7 +486,7 @@ export class Room {
       pid: `p${s.nextPid++}`,
       token: this.newToken(),
       name,
-      avatar,
+      avatar: this.freeLook(avatar),
       bot,
       seat,
       stack: s.cfg.buyIn,
@@ -488,6 +536,33 @@ export class Room {
 
   private humansOnline(): boolean {
     return this.s.players.some((p) => !p.bot && p.offAt === null && p.seat !== null)
+  }
+
+  /** You are out of this hand and only computers play on. */
+  private canSkip(p: Player): boolean {
+    const h = this.s.hand
+    if (!h || h.status === 'done' || !this.alone(p)) return false
+    const mine = p.seat !== null && this.playing(p) ? playerAt(h, p.seat) : undefined
+    return !mine || mine.folded
+  }
+
+  /** Lets the computers play the rest of the hand without waiting for pictures. */
+  private finishHand(now: number): void {
+    const s = this.s
+    const h = s.hand!
+    for (let guard = 0; h.status !== 'done' && guard < 400; guard++) {
+      if (h.status === 'runout') this.push(stepRunout(h), now)
+      else {
+        const p = this.player(s.handPids[h.toAct!])!
+        if (!p.bot) return
+        this.botAct(p, now)
+      }
+    }
+  }
+
+  /** The only person at a table of computers. Nobody is waiting, so there is no clock. */
+  private alone(p: Player | undefined): boolean {
+    return !!p && !p.bot && this.seated().filter((x) => !x.bot).length === 1
   }
 
   private canPlay(p: Player): boolean {
@@ -555,7 +630,7 @@ export class Room {
   private act(p: Player, a: Action, now: number, why?: 'timeout'): void {
     const h = this.s.hand!
     const t = this.s.turn
-    if (t && now > t.ends) p.bank = Math.max(0, p.bank - (now - t.ends))
+    if (t && now > t.ends && !this.alone(p)) p.bank = Math.max(0, p.bank - (now - t.ends))
     this.push(applyAction(h, p.seat!, a, why), now)
   }
 
@@ -580,7 +655,9 @@ export class Room {
       const from = now + busy
       s.turn = { no: h.turn, from, ends: from + s.cfg.turnSecs * 1000 }
       const p = this.player(s.handPids[h.toAct!])
-      s.botAt = p?.bot ? from + thinkingMs(this.rnd) : null
+      // As long as a person still has cards, computer players take their time like anybody else.
+      const watched = h.players.some((x) => !x.folded && !this.player(s.handPids[x.seat])?.bot)
+      s.botAt = p?.bot ? from + thinkingMs(this.rnd, watched) : null
     }
   }
 
@@ -790,6 +867,7 @@ export class Room {
   /** The moment a player's turn is taken away. */
   private turnLimit(p: Player): number {
     const t = this.s.turn!
+    if (this.alone(p) && !p.out && !p.leaving) return Infinity
     if (p.offAt !== null) return p.out ? t.from + AWAY_ACT_MS : t.ends
     return t.ends + p.bank
   }
@@ -799,7 +877,7 @@ export class Room {
     const table = this.tableView()
     let a: Action
     try {
-      a = chooseAction(table, you, this.rnd)
+      a = chooseAction(table, you, this.rnd, this.s.level)
       this.act(p, a, now)
     } catch (e) {
       if (!(e instanceof IllegalAction)) throw e
@@ -833,7 +911,8 @@ export class Room {
     if (h?.status === 'runout' && s.stepAt !== null) t.push(s.stepAt)
     if (h?.status === 'betting' && h.toAct !== null && s.turn) {
       const p = this.player(s.handPids[h.toAct])!
-      t.push(p.bot ? (s.botAt ?? s.turn.from) : this.turnLimit(p))
+      const at = p.bot ? (s.botAt ?? s.turn.from) : this.turnLimit(p)
+      if (Number.isFinite(at)) t.push(at)
     }
     if (s.nextAt !== null) t.push(s.nextAt)
     if (this.humansOnline()) {
@@ -908,8 +987,8 @@ export class Room {
         turn: h.turn,
         currentBet: h.currentBet,
         turnFrom: t?.from ?? 0,
-        turnEnds: t?.ends ?? 0,
-        bankEnds: t && actor && !actor.bot && actor.offAt === null ? t.ends + actor.bank : (t?.ends ?? 0),
+        turnEnds: this.alone(actor) ? 0 : (t?.ends ?? 0),
+        bankEnds: this.alone(actor) ? 0 : t && actor && !actor.bot && actor.offAt === null ? t.ends + actor.bank : (t?.ends ?? 0),
         awards: h.awards.map((a) => ({
           pot: a.pot,
           pots: a.pots,
@@ -943,6 +1022,8 @@ export class Room {
       started: s.started,
       paused: s.paused,
       locked: s.locked,
+      solo: !!s.solo,
+      level: s.level ?? 'normal',
       nextAt: s.nextAt,
       watching: this.conns().filter((c) => !c.pid).length,
       seats,
@@ -968,6 +1049,7 @@ export class Room {
       owes: hp ? 0 : (p.owesBB ? s.cfg.bb : 0) + (p.owesSB ? s.cfg.sb : 0),
       payNow: p.payNow,
       canShow: !!hp && s.hand!.status === 'done' && !hp.shown,
+      canSkip: this.canSkip(p),
       canAdd: this.canAdd(p),
       adding: p.adding,
       leaving: p.leaving,
@@ -1017,3 +1099,12 @@ const BOT_NAMES = [
   'Peanut',
   'Gizmo',
 ]
+/** Some of them should look the way their name sounds. */
+const BOT_LOOKS: Record<string, readonly Avatar[]> = {
+  'Mr Biscuit': ['greentie', 'smoke', 'denim'],
+  'Captain Tilt': ['smoke', 'hoodie', 'denim'],
+  'Lady Luck': ['violet', 'noir', 'umber'],
+  'Old Ferris': ['tweed'],
+  'Sir Folds': ['orchid', 'greentie'],
+  Marigold: ['knit', 'specs', 'blush'],
+}

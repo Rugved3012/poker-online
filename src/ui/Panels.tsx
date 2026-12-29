@@ -1,15 +1,15 @@
 import { CheckIcon, CopyIcon, RobotIcon, ShareNetworkIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import { renderSVG } from 'uqr'
-import { APP_NAME, type TableConfig } from '../../shared/config'
+import { APP_NAME, LEVELS, type TableConfig } from '../../shared/config'
 import type { ClientMsg, TableView, You } from '../../shared/protocol'
 import { chips, spaced } from '../format'
 import { setPrefs, usePrefs, type Felt } from '../prefs'
 import { play } from '../sound'
-import { Guard } from './Avatar'
+import { Face } from './Avatar'
 import { PlayingCard } from './PlayingCard'
 import { Profile } from './Profile'
-import { TableOptions } from './TableOptions'
+import { Row, TableOptions } from './TableOptions'
 
 type Send = (m: ClientMsg) => void
 
@@ -93,7 +93,7 @@ export function Scores({ table }: { table: TableView }) {
             return (
               <tr key={r.pid} data-left={!r.seated}>
                 <th scope="row">
-                  <Guard id={r.avatar} size={28} />
+                  <Face id={r.avatar} size={28} />
                   <span>
                     {r.name} {r.bot && <RobotIcon size={15} weight="fill" aria-label="Computer player" />}
                     <small>
@@ -251,7 +251,7 @@ export function HostPanel({ table, you, send, online }: { table: TableView; you:
       <ul className="people">
         {others.map((s) => (
           <li key={s!.pid}>
-            <Guard id={s!.avatar} size={34} />
+            <Face id={s!.avatar} size={34} />
             <span>{s!.name}</span>
             {asking === s!.pid ? (
               <>
@@ -273,8 +273,9 @@ export function HostPanel({ table, you, send, online }: { table: TableView; you:
       <button className="btn paper" disabled={!online || table.seats.every(Boolean)} onClick={() => send({ t: 'bot' })}>
         <RobotIcon size={20} weight="bold" /> Add a computer player
       </button>
-      <h3>Stakes and time</h3>
-      <TableOptions cfg={cfg} onChange={setCfg} seats={false} />
+      {table.seats.some((s) => s?.bot) && <Row name="level" title="How good are the computer players?" options={LEVELS} value={table.level} show={(l) => l[0].toUpperCase() + l.slice(1)} onPick={(level) => send({ t: 'level', level })} />}
+      <h3>{table.solo ? 'Stakes' : 'Stakes and time'}</h3>
+      <TableOptions cfg={cfg} onChange={setCfg} seats={false} clock={!table.solo} />
       <button className="btn main" disabled={!changed || !online} onClick={() => send({ t: 'config', cfg })}>
         {table.started ? 'Use from the next hand' : 'Save'}
       </button>

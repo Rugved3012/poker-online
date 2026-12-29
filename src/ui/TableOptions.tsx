@@ -1,7 +1,7 @@
 import { BLINDS, MAX_SEATS, STACKS_IN_BB, TURN_SECS, type TableConfig } from '../../shared/config'
 import { chips } from '../format'
 
-const Row = <T extends string | number>({ name, title, options, value, show, onPick }: { name: string; title: string; options: readonly T[]; value: T; show: (v: T) => string; onPick: (v: T) => void }) => (
+export const Row = <T extends string | number>({ name, title, options, value, show, onPick }: { name: string; title: string; options: readonly T[]; value: T; show: (v: T) => string; onPick: (v: T) => void }) => (
   <fieldset className="opts">
     <legend>{title}</legend>
     <div>
@@ -16,7 +16,7 @@ const Row = <T extends string | number>({ name, title, options, value, show, onP
 )
 
 /** The choices that make up a table. Seats are fixed once a table is open. */
-export function TableOptions({ cfg, onChange, seats }: { cfg: TableConfig; onChange: (c: TableConfig) => void; seats: boolean }) {
+export function TableOptions({ cfg, onChange, seats, clock = true }: { cfg: TableConfig; onChange: (c: TableConfig) => void; seats: boolean; clock?: boolean }) {
   const inBB = cfg.buyIn / cfg.bb
   return (
     <>
@@ -29,7 +29,7 @@ export function TableOptions({ cfg, onChange, seats }: { cfg: TableConfig; onCha
         onPick={(bb) => onChange({ ...cfg, sb: BLINDS.find((b) => b[1] === bb)![0], bb, buyIn: inBB * bb })}
       />
       <Row name="stack" title="Starting chips" options={STACKS_IN_BB} value={inBB} show={(n) => chips(n * cfg.bb)} onPick={(n) => onChange({ ...cfg, buyIn: n * cfg.bb })} />
-      <Row name="secs" title="Seconds to act" options={TURN_SECS} value={cfg.turnSecs} show={String} onPick={(turnSecs) => onChange({ ...cfg, turnSecs })} />
+      {clock && <Row name="secs" title="Seconds to act" options={TURN_SECS} value={cfg.turnSecs} show={String} onPick={(turnSecs) => onChange({ ...cfg, turnSecs })} />}
       {seats && <Row name="seats" title="Seats" options={Array.from({ length: MAX_SEATS - 1 }, (_, i) => i + 2)} value={cfg.seats} show={String} onPick={(n) => onChange({ ...cfg, seats: n })} />}
     </>
   )

@@ -16,7 +16,7 @@ import {
   UserMinusIcon,
   UserPlusIcon,
 } from '@phosphor-icons/react'
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { APP_NAME } from '../../shared/config'
 import type { ActionKind } from '../../shared/hand'
 import type { ClientMsg } from '../../shared/protocol'
@@ -31,6 +31,10 @@ import { modeFor } from './layout'
 import { Help, HostPanel, Invite, Scores, Settings, SitDown } from './Panels'
 import { Sheet } from './Sheet'
 import { Caption, Stage } from './Stage'
+
+/** The 3D room is large, so the home page never has to wait for it. */
+const Stage3D = lazy(() => import('./Stage3D').then((m) => ({ default: m.Stage3D })))
+let flat = false
 
 type Open = 'menu' | 'invite' | 'scores' | 'settings' | 'help' | 'host' | 'chat' | 'sit' | 'leave' | null
 
@@ -68,6 +72,8 @@ export function TableScreen({ code, goHome }: { code: string; goHome: () => void
     send({ t: 'act', hand: h.no, turn: h.turn, kind, ...(to !== undefined ? { to } : {}) })
   }
   const close = () => setOpen(null)
+  const [solid, setSolid] = useState(!flat)
+  const [seen, setSeen] = useState(flat)
 
   useAwake(!!you && you.seat !== null)
 
@@ -105,6 +111,18 @@ export function TableScreen({ code, goHome }: { code: string; goHome: () => void
   useEffect(() => {
     if (open === 'chat') setRead(lastChat)
   }, [open, lastChat])
+
+  // Against the computer nobody has to press start: the first cards come when you can see them.
+  const begin = seen && online && !!t?.solo && !t.started && !!you?.host && seated
+  useEffect(() => {
+    if (begin) send({ t: 'start' })
+  }, [begin])
+
+  const onSeat = (seat: number) => {
+    if (seated) return setOpen('invite')
+    setWantSeat(seat)
+    setOpen('sit')
+  }
 
   if (scene.end) {
     const [title, text] = ENDED[scene.end]
@@ -181,16 +199,13 @@ export function TableScreen({ code, goHome }: { code: string; goHome: () => void
         )}
       </header>
 
-      <Stage
-        scene={scene}
-        mode={mode}
-        skew={director.link.skew}
-        onSeat={(seat) => {
-          if (seated) return setOpen('invite')
-          setWantSeat(seat)
-          setOpen('sit')
-        }}
-      />
+      {solid ? (
+        <Suspense fallback={<div className="stage room" />}>
+          <Stage3D scene={scene} mode={mode} skew={director.link.skew} onSeat={onSeat} onReady={() => setSeen(true)} onFail={() => ((flat = true), setSolid(false), setSeen(true))} />
+        </Suspense>
+      ) : (
+        <Stage scene={scene} mode={mode} skew={director.link.skew} onSeat={onSeat} />
+      )}
 
       <section className="foot" aria-label="Your moves">
         {mode === 'side' && <Caption scene={scene} />}

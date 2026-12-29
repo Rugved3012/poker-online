@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { freshDeck } from '../shared/cards'
-import { DEFAULT_CONFIG, PROTOCOL, type TableConfig } from '../shared/config'
+import { checkSolo, DEFAULT_CONFIG, PROTOCOL, type Solo, type TableConfig } from '../shared/config'
 import { parseClient, type ClientMsg, type ServerMsg, type TableView, type You } from '../shared/protocol'
 import { Room, SEAT_HOLD_MS, TABLE_EXPIRY_MS, type Conn, type RoomState } from '../server/room'
 import { seeded } from './helpers'
@@ -64,9 +64,9 @@ class World {
   host: Browser
   n = 0
   rnd = seeded(42)
-  constructor(cfg: Partial<TableConfig> = {}, seed = 42) {
+  constructor(cfg: Partial<TableConfig> = {}, seed = 42, solo: Solo | null = null) {
     this.rnd = seeded(seed)
-    const made = Room.create('ABC234', { ...DEFAULT_CONFIG, ...cfg }, { name: 'Asha', avatar: 'lotus' }, this.now, { rnd: this.rnd })
+    const made = Room.create('ABC234', { ...DEFAULT_CONFIG, ...cfg }, { name: 'Asha', avatar: 'violet' }, this.now, { rnd: this.rnd }, solo)
     this.state = made.state
     this.room = new Room(this.state, () => this.conns, { rnd: this.rnd })
     this.host = this.connect(made.token)
@@ -80,7 +80,7 @@ class World {
   }
   join(name: string, seat?: number): Browser {
     const b = this.connect()
-    b.say({ t: 'sit', name, avatar: 'pinwheel', ...(seat !== undefined ? { seat } : {}) })
+    b.say({ t: 'sit', name, avatar: 'knit', ...(seat !== undefined ? { seat } : {}) })
     return b
   }
   /** Runs the clock forward, waking the room exactly when it asks to be woken. */
@@ -164,13 +164,13 @@ describe('joining', () => {
   it('refuses a taken seat, a full table and a closed table', () => {
     w = new World({ seats: 2 })
     const a = w.connect()
-    a.say({ t: 'sit', name: 'A', avatar: 'moon', seat: 0 })
+    a.say({ t: 'sit', name: 'A', avatar: 'denim', seat: 0 })
     expect(a.oops).toHaveLength(1)
     w.host.say({ t: 'lock', on: true })
-    a.say({ t: 'sit', name: 'A', avatar: 'moon' })
+    a.say({ t: 'sit', name: 'A', avatar: 'denim' })
     expect(a.oops.at(-1)).toMatch(/closed/)
     w.host.say({ t: 'lock', on: false })
-    a.say({ t: 'sit', name: 'A', avatar: 'moon' })
+    a.say({ t: 'sit', name: 'A', avatar: 'denim' })
     expect(a.you.seat).toBe(1)
     const b = w.join('B')
     expect(b.oops.at(-1)).toMatch(/taken/)
@@ -262,7 +262,7 @@ describe('coming back', () => {
     const chips = p.stack
     const back = w.connect(b.token)
     expect(back.you.seat).toBeNull()
-    back.say({ t: 'sit', name: 'whatever', avatar: 'moon' })
+    back.say({ t: 'sit', name: 'whatever', avatar: 'denim' })
     expect(back.you).toMatchObject({ name: 'Ravi', stack: chips })
   })
 
@@ -415,7 +415,7 @@ describe('chips and seats', () => {
     while (w.room.s.hand!.status === 'betting') w.actor().act('fold')
     b.say({ t: 'leave' })
     expect(a.table.seats.some((s) => s?.pid === b.pid)).toBe(true)
-    b.say({ t: 'sit', name: 'Ravi', avatar: 'moon' })
+    b.say({ t: 'sit', name: 'Ravi', avatar: 'denim' })
     expect(b.you.leaving).toBe(false)
     b.say({ t: 'leave' })
     w.until(() => w.room.s.handNo === 2 && !!w.room.s.hand)
@@ -495,7 +495,7 @@ describe('messages from browsers', () => {
       '{"t":"act","hand":1,"turn":1,"kind":"raise","to":1.5}',
       '{"t":"act","hand":1,"turn":1,"kind":"raise","to":"100"}',
       '{"t":"sit","name":"a","avatar":"<img>"}',
-      '{"t":"sit","name":"a","avatar":"moon","seat":9}',
+      '{"t":"sit","name":"a","avatar":"denim","seat":9}',
       '{"t":"hello","v":1,"token":"zz"}',
       '{"t":"config","cfg":{"sb":1,"bb":2,"buyIn":200,"turnSecs":25,"seats":6}}',
       '{"t":"pause","on":1}',
@@ -536,7 +536,7 @@ describe('hidden cards', () => {
         })
       // People come and go: some leave in the middle of a hand or right after winning one.
       if (comings && rnd(40) === 0) players[1 + rnd(players.length - 1)].say({ t: 'leave' })
-      for (const x of players) if (x.you.seat === null && rnd(12) === 0) x.say({ t: 'sit', name: 'again', avatar: 'moon' })
+      for (const x of players) if (x.you.seat === null && rnd(12) === 0) x.say({ t: 'sit', name: 'again', avatar: 'denim' })
       const p = w.actor()
       if (!p) {
         for (const x of players) if (x.you && x.you.stack === 0 && x.you.canAdd && !x.you.adding && rnd(2)) x.say({ t: 'chips' })
@@ -656,6 +656,136 @@ describe('hidden cards', () => {
       for (const p of w.room.s.players) if (p.pid !== b.pid) expect(text.includes(p.token)).toBe(false)
       expect(text).not.toContain('"deck"')
     }
+  })
+})
+
+describe('playing against the computer', () => {
+  const solo = (bots: number, level: 'easy' | 'normal' | 'hard' = 'easy') => new World({ seats: bots + 1 }, 7, { bots, level })
+  const myTurn = (w: World) => w.until(() => !!w.host.you.legal)
+
+  it('seats the computer players at once and deals when you are ready', () => {
+    const w = solo(5, 'hard')
+    expect(w.host.table.seats.filter((s) => s?.bot)).toHaveLength(5)
+    expect(w.host.table.solo).toBe(true)
+    expect(w.host.table.level).toBe('hard')
+    expect(w.host.table.hand).toBeNull()
+    w.host.say({ t: 'start' })
+    myTurn(w)
+    expect(w.host.table.hand!.no).toBe(1)
+  })
+
+  it('has no clock while nobody waits for you, not even when you close the page', () => {
+    const w = solo(3)
+    w.host.say({ t: 'start' })
+    myTurn(w)
+    const { no, turn, turnEnds, bankEnds } = w.host.table.hand!
+    expect([turnEnds, bankEnds]).toEqual([0, 0])
+    w.run(45 * 60_000)
+    expect([w.host.table.hand!.no, w.host.table.hand!.turn]).toEqual([no, turn])
+    expect(w.host.you.legal).toBeTruthy()
+    w.host.lose()
+    w.run(60 * 60_000)
+    const back = w.connect(w.host.token)
+    expect([back.table.hand!.no, back.table.hand!.turn]).toEqual([no, turn])
+    expect(back.you.legal).toBeTruthy()
+  })
+
+  it('gives you the full time again as soon as a friend joins', () => {
+    const w = new World({ seats: 4 }, 7, { bots: 2, level: 'easy' })
+    w.host.say({ t: 'start' })
+    myTurn(w)
+    w.run(20 * 60_000)
+    w.join('Ravi')
+    const h = w.host.table.hand!
+    expect(h.turnEnds - w.now).toBeGreaterThan(20_000)
+    expect(w.host.you.legal).toBeTruthy()
+    w.run(120_000)
+    expect(w.host.table.hand!.turn === h.turn && w.host.table.hand!.no === h.no).toBe(false)
+  })
+
+  it('hurries the rest of the hand once you have folded', () => {
+    const w = solo(5, 'normal')
+    w.host.say({ t: 'start' })
+    let checked = 0
+    for (let i = 0; i < 12 && checked < 3; i++) {
+      myTurn(w)
+      w.host.act('fold')
+      const no = w.host.table.hand!.no
+      if (w.host.table.hand!.status !== 'betting') continue
+      expect(w.room.s.botAt! - w.room.s.turn!.from).toBeLessThan(400)
+      checked++
+      w.until(() => w.host.table.hand?.no !== no)
+    }
+    expect(checked).toBeGreaterThan(0)
+  })
+
+  it('goes straight to the next hand when you skip, and every chip is still there', () => {
+    const w = solo(5, 'normal')
+    w.host.say({ t: 'start' })
+    let skipped = 0
+    for (let i = 0; i < 25; i++) {
+      myTurn(w)
+      expect(w.host.you.canSkip).toBe(false)
+      w.host.say({ t: 'skip' })
+      expect(w.host.you.legal).toBeTruthy()
+      w.host.act('fold')
+      if (!w.host.you.canSkip) {
+        w.until(() => w.host.table.hand === null || w.host.table.hand.status !== 'done')
+        continue
+      }
+      const no = w.host.table.hand!.no
+      const t = w.now
+      w.host.say({ t: 'skip' })
+      expect(w.host.last.all).toBe(true)
+      expect(w.host.table.hand!.status).toBe('done')
+      expect(w.host.table.scores.reduce((n, x) => n + x.chips, 0)).toBe(w.host.table.scores.reduce((n, x) => n + x.bought, 0))
+      w.until(() => (w.host.table.hand?.no ?? 0) > no)
+      expect(w.now - t).toBeLessThan(1500)
+      skipped++
+    }
+    expect(skipped).toBeGreaterThan(10)
+  })
+
+  it('never lets you skip while a friend is at the table', () => {
+    const w = new World({ seats: 5 }, 7, { bots: 3, level: 'normal' })
+    w.join('Ravi')
+    w.host.say({ t: 'start' })
+    for (let i = 0; i < 6; i++) {
+      w.until(() => !!w.host.you.legal)
+      w.host.act('fold')
+      expect(w.host.you.canSkip).toBe(false)
+      const no = w.host.table.hand!.no
+      w.host.say({ t: 'skip' })
+      expect(w.host.table.hand!.no).toBe(no)
+      w.until(() => (w.host.table.hand?.no ?? 0) > no)
+    }
+  })
+
+  it('lets only the host change the level', () => {
+    const w = new World({ seats: 4 }, 7, { bots: 2, level: 'easy' })
+    const b = w.join('Ravi')
+    b.say({ t: 'level', level: 'hard' })
+    expect(w.host.table.level).toBe('easy')
+    w.host.say({ t: 'level', level: 'hard' })
+    expect(w.host.table.level).toBe('hard')
+    expect(parseClient('{"t":"level","level":"cheater"}')).toBeNull()
+    expect([checkSolo({ bots: 6, level: 'easy' }, 6), checkSolo({ bots: 0, level: 'easy' }, 6), checkSolo({ bots: 2, level: 'x' }, 6)]).toEqual([null, null, null])
+  })
+})
+
+describe('characters', () => {
+  it('never seats two people who look the same', () => {
+    const w = new World({ seats: 9 })
+    for (let i = 0; i < 4; i++) w.join(`Friend ${i}`)
+    for (let i = 0; i < 4; i++) w.host.say({ t: 'bot' })
+    const looks = () => w.host.table.seats.flatMap((s) => (s ? [s.avatar] : []))
+    expect(looks()).toHaveLength(9)
+    expect(new Set(looks()).size).toBe(9)
+  })
+  it('lets you keep the character you chose when it is free', () => {
+    const w = new World()
+    w.join('Ravi')
+    expect(w.host.table.seats.map((s) => s?.avatar).filter(Boolean)).toEqual(['violet', 'knit'])
   })
 })
 

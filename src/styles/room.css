@@ -1,0 +1,457 @@
+/* The 3D card room and the name plates in it. */
+.room {
+  isolation: isolate;
+  z-index: 0;
+  overflow: hidden;
+  background: #0b0605;
+}
+.table {
+  background: #120a07;
+}
+.table.desk .room {
+  grid-area: 1 / 1 / -1 / -1;
+}
+/* On an upright phone the room also fills the space behind the top bar. */
+.table.portrait .room {
+  grid-area: 1 / 1 / 3 / -1;
+}
+.table.portrait .foot {
+  background: linear-gradient(transparent, #120a07 22px);
+  margin-top: -22px;
+  padding-top: 24px;
+  height: 222px;
+}
+.room canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* The corners fall into shadow, as in a real photograph. */
+.room-dim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 95% at 50% 44%, transparent 52%, rgb(6 2 1 / 0.55) 100%),
+    linear-gradient(rgb(8 4 3 / 0.5), transparent 12%);
+}
+.table.portrait .room-dim {
+  background:
+    radial-gradient(130% 90% at 50% 46%, transparent 55%, rgb(6 2 1 / 0.5) 100%),
+    linear-gradient(rgb(8 4 3 / 0.88) 24px, rgb(8 4 3 / 0.5) 54px, transparent 104px);
+}
+/* While the people take their seats, a soft picture of the same room. */
+.room-wait {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  justify-items: center;
+  color: var(--cream);
+  text-shadow: 0 1px 10px #000;
+}
+.room-wait::before {
+  content: '';
+  position: absolute;
+  inset: -24px;
+  z-index: -1;
+  background: linear-gradient(rgb(12 6 5 / 0.55), rgb(12 6 5 / 0.55)), url(/art/home-m.webp) 24% 40% / cover #0c0605;
+  filter: blur(9px);
+}
+.room-wait b {
+  font: 600 1.15rem var(--display);
+}
+.room-wait i {
+  width: 200px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--lamp) calc(var(--k) * 100%), rgb(255 255 255 / 0.18) 0);
+}
+.plate,
+.sum-tag,
+.free {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+  visibility: hidden;
+}
+.plate {
+  --hero-gap: 138px;
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.plate-in {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  justify-items: center;
+  min-width: 84px;
+  max-width: 172px;
+  padding: 5px 12px 6px;
+  border-radius: 5px;
+  background: linear-gradient(rgb(38 23 16 / 0.86), rgb(17 10 7 / 0.9));
+  box-shadow:
+    inset 0 0 0 1px rgb(214 168 96 / 0.3),
+    inset 0 1px 0 rgb(255 226 176 / 0.16),
+    0 6px 18px rgb(0 0 0 / 0.55);
+  line-height: 1.17;
+  transition: box-shadow 0.25s;
+}
+.plate-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  font-size: 0.76rem;
+  color: #c9b492;
+}
+.plate-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plate-name svg {
+  flex: none;
+  color: #b88f4e;
+}
+.plate-stack {
+  font: 660 1.06rem/1.16 var(--display);
+  letter-spacing: 0.01em;
+  color: #fbeed2;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+.plate-stack[data-word='true'] {
+  font-size: 0.92rem;
+}
+.plate-stack.chance {
+  color: #bfe8c0;
+}
+/* What they did and what they hold is part of the same plate, below a thin brass line. */
+.plate-foot {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  width: calc(100% + 24px);
+  margin: 4px -12px -6px;
+  padding: 2px 9px 3px;
+  border-top: 1px solid rgb(214 168 96 / 0.24);
+  background: rgb(0 0 0 / 0.28);
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+  animation: plate-in 0.22s;
+}
+.plate-foot i {
+  font-style: normal;
+}
+.plate-said {
+  color: #d9c6a3;
+}
+.plate-said[data-kind='fold'] {
+  color: #94836c;
+}
+.plate-said:is([data-kind='bet'], [data-kind='raise'], [data-kind='allin']) {
+  color: #ff9d86;
+}
+.plate-made {
+  color: #ffe3ab;
+}
+.plate[data-acting='true'] .plate-in {
+  box-shadow:
+    inset 0 0 0 1.5px #e3b35f,
+    0 0 26px rgb(255 190 96 / 0.38);
+}
+.plate[data-won='true'] .plate-in {
+  background: linear-gradient(#f7dca4, #c9933f);
+  box-shadow:
+    inset 0 1px 0 #fff3d3,
+    0 0 34px rgb(255 196 104 / 0.55);
+}
+.plate[data-won='true'] :is(.plate-name, .plate-stack, .plate-name svg, .plate-made, .plate-said) {
+  color: #2a1608;
+}
+.plate[data-won='true'] .plate-foot {
+  background: rgb(60 30 5 / 0.14);
+  border-color: rgb(60 30 5 / 0.3);
+}
+.plate[data-gone='true'],
+.plate[data-quiet='true'] {
+  opacity: 0.5;
+}
+.plate-left {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  transform-origin: left;
+  background: #e9bd6c;
+  transition: transform 0.2s linear;
+}
+.plate-left[data-extra='true'] {
+  background: #ff6b57;
+}
+@keyframes plate-in {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+.plate-cards {
+  display: flex;
+  gap: 3px;
+  margin-bottom: 4px;
+  filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.5));
+  animation: plate-in 0.3s 0.3s both;
+}
+.plate-talk {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  max-width: 210px;
+  width: max-content;
+  padding: 6px 11px;
+  border-radius: 12px 12px 12px 3px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.87rem;
+  line-height: 1.25;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+  overflow-wrap: anywhere;
+}
+.sum-tag {
+  z-index: 3;
+  padding: 1px 9px;
+  border-radius: 4px;
+  background: rgb(12 7 5 / 0.72);
+  box-shadow: inset 0 0 0 1px rgb(214 168 96 / 0.18);
+  color: #fbeed2;
+  font: 640 0.88rem/1.42 var(--display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.sum-tag small {
+  margin-right: 5px;
+  font-weight: 500;
+  color: var(--cream-dim);
+}
+.table:not(.desk) .plate {
+  --hero-gap: 72px;
+}
+.free {
+  z-index: 3;
+}
+.free button {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1.5px dashed rgb(255 226 176 / 0.5);
+  border-radius: 20px;
+  background: rgb(16 9 7 / 0.5);
+  color: #f3e0bb;
+  font-size: 0.85rem;
+  font-weight: 620;
+}
+.free button:hover {
+  background: rgb(60 36 18 / 0.8);
+}
+.free button[data-quiet='true'] {
+  opacity: 0.35;
+}
+.room .caption {
+  z-index: 15;
+  left: 50%;
+  top: 13px;
+  text-align: center;
+}
+.room .caption > * {
+  margin-inline: 0;
+}
+.table.portrait .room .caption {
+  top: auto;
+  bottom: 74px;
+}
+.table:not(.desk) .plate-in {
+  min-width: 60px;
+  max-width: 132px;
+  padding: 3px 7px 4px;
+}
+.table:not(.desk) .plate-name {
+  max-width: 84px;
+  font-size: 0.66rem;
+}
+.table:not(.desk) .plate-stack {
+  font-size: 0.86rem;
+}
+.table:not(.desk) .plate-foot {
+  width: calc(100% + 14px);
+  margin: 3px -7px -4px;
+  padding: 1px 5px 2px;
+  font-size: 0.64rem;
+}
+.table:not(.desk) .sum-tag {
+  font-size: 0.74rem;
+}
+
+/* On a large screen the log is a few quiet lines that open up when you go there. */
+.table.desk .dock {
+  height: 132px;
+  background: linear-gradient(rgb(14 8 6 / 0), rgb(14 8 6 / 0.6) 45%);
+  box-shadow: none;
+  transition:
+    height 0.25s,
+    background 0.25s;
+}
+.table.desk .dock .chat-list {
+  mask-image: linear-gradient(transparent, #000 34px);
+}
+.table.desk .dock:is(:hover, :focus-within) {
+  height: 260px;
+  background: rgb(14 8 6 / 0.84);
+}
+.table.desk .dock:is(:hover, :focus-within) .chat-list {
+  mask-image: none;
+}
+.plate-name .off {
+  position: static;
+  inset: auto;
+  width: 13px;
+  height: 13px;
+  background: none;
+  color: #ff9a86;
+}
+
+/* ---------- The controls: engraved plates let into dark wood ---------- */
+.table .btn {
+  --face: rgb(255 255 255 / 0.035);
+  --word: #f0e2c6;
+  min-height: 48px;
+  border-radius: 6px;
+  background: linear-gradient(rgb(255 236 200 / 0.07), rgb(255 236 200 / 0.015)), #21140e;
+  color: var(--word);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow:
+    inset 0 0 0 1px rgb(214 168 96 / 0.3),
+    inset 0 1px 0 rgb(255 236 200 / 0.12),
+    0 2px 6px rgb(0 0 0 / 0.4);
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.6);
+}
+.table .btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 0 0 1px rgb(214 168 96 / 0.4),
+    inset 0 3px 8px rgb(0 0 0 / 0.6);
+}
+.table .btn.call {
+  background: linear-gradient(#235a41, #143a29);
+  box-shadow:
+    inset 0 0 0 1px rgb(150 205 170 / 0.32),
+    inset 0 1px 0 rgb(220 255 232 / 0.2),
+    0 2px 8px rgb(0 0 0 / 0.45);
+}
+.table :is(.btn.raise, .btn.main) {
+  background: linear-gradient(#edc98a, #b9853a);
+  color: #26150a;
+  font-weight: 680;
+  text-shadow: 0 1px 0 rgb(255 240 210 / 0.5);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 238 200 / 0.45),
+    inset 0 1px 0 rgb(255 250 235 / 0.75),
+    0 3px 12px rgb(0 0 0 / 0.5);
+}
+.table .btn b {
+  font: 700 1.04em var(--display);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.table .btn.ahead[aria-checked='true'] {
+  background: linear-gradient(rgb(233 189 108 / 0.3), rgb(233 189 108 / 0.14)), #21140e;
+  color: #ffe9bf;
+  box-shadow:
+    inset 0 0 0 1.5px #e3b35f,
+    0 0 16px rgb(255 190 96 / 0.2);
+}
+.table .btn.ahead[aria-checked='true']::before {
+  content: '✓';
+  color: #e9bd6c;
+}
+.table.desk :is(.ctl-act, .ctl-note, .ctl-lobby, .ctl-ahead) {
+  border-radius: 9px;
+  background:
+    linear-gradient(rgb(28 17 12 / 0.9), rgb(13 8 6 / 0.94));
+  box-shadow:
+    inset 0 0 0 1px rgb(214 168 96 / 0.28),
+    inset 0 1px 0 rgb(255 236 200 / 0.12),
+    0 14px 40px rgb(0 0 0 / 0.6);
+}
+.table .preset {
+  border-radius: 5px;
+  border-color: rgb(214 168 96 / 0.26);
+  background: rgb(0 0 0 / 0.24);
+  color: #dccaa8;
+}
+.table .preset[data-on='true'] {
+  border-color: #e3b35f;
+  background: rgb(227 179 95 / 0.16);
+  color: #ffe9bf;
+}
+.table .sum input {
+  border-radius: 6px;
+  border-color: rgb(214 168 96 / 0.3);
+  font: 660 1.08rem var(--display);
+}
+.table .round {
+  background: rgb(20 12 9 / 0.72);
+  box-shadow: inset 0 0 0 1px rgb(214 168 96 / 0.24);
+}
+.room .caption strong {
+  border-radius: 6px;
+  background: linear-gradient(#f7dca4, #c9933f);
+  color: #26150a;
+  box-shadow:
+    inset 0 1px 0 #fff3d3,
+    0 10px 34px rgb(0 0 0 / 0.6);
+}
+.room .caption span {
+  border-radius: 4px;
+  background: rgb(12 7 5 / 0.78);
+}
+.plate.is-hero .plate-in {
+  max-width: none !important;
+}
+/* A brass knob on a thin rail. */
+.table input[type='range']::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #f3d59a, #b07c34 62%, #7c531d);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.5),
+    0 2px 6px rgb(0 0 0 / 0.6);
+  filter: none;
+}
+.table input[type='range']::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #f3d59a, #b07c34 62%, #7c531d);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.6);
+  filter: none;
+}
+.table .sizer .round {
+  color: #fbeed2;
+}
+.table .sizer .round:disabled {
+  opacity: 0.55;
+}

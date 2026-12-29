@@ -1,4 +1,4 @@
-import { MinusIcon, PlusIcon, RobotIcon, ShareNetworkIcon } from '@phosphor-icons/react'
+import { MinusIcon, PlusIcon, RobotIcon, ShareNetworkIcon, SkipForwardIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import type { ActionKind, Legal } from '../../shared/hand'
 import type { ClientMsg } from '../../shared/protocol'
@@ -26,6 +26,8 @@ export function Controls(p: Props) {
 
   if (you.legal && hand) return <Act key={`${hand.no}.${hand.turn}`} {...p} legal={you.legal} />
 
+  // A table against the computer starts by itself as soon as the room is there.
+  if (!t.started && t.solo && you.host) return <Note text="The dealer is shuffling." />
   if (!t.started) {
     const players = t.seats.filter(Boolean).length
     const host = t.seats.find((s) => s?.host)
@@ -89,8 +91,10 @@ export function Controls(p: Props) {
         </button>
       </Note>
     )
-  if (inHand && hand.status === 'betting' && !seat.allIn) return <Ahead {...p} />
-  if (you.canShow)
+  // Deciding ahead only makes sense while somebody else can still act.
+  const others = t.seats.some((s) => s && s.pid !== you.pid && s.inHand && !s.folded && !s.allIn)
+  if (inHand && hand.status === 'betting' && !seat.allIn && others) return <Ahead {...p} />
+  if (you.canShow && !you.canSkip)
     return (
       <Note text={seat?.folded || seat?.mucked ? 'Your cards stay hidden.' : 'You won without showing.'}>
         <button className="btn quiet" disabled={!online} onClick={() => send({ t: 'show' })}>
@@ -98,7 +102,7 @@ export function Controls(p: Props) {
         </button>
       </Note>
     )
-  if (inHand) return <Note text={hand.status === 'runout' || seat.allIn ? 'All in. No more decisions this hand.' : ''} />
+  if (inHand) return <Note text={hand.status === 'runout' || seat.allIn ? 'All in. No more decisions this hand.' : 'The betting is over.'} />
   if (t.paused) return <Note text="The host has paused the game." />
   if (!hand || hand.status === 'done') {
     const ready = t.seats.filter((s) => s && !s.out && s.stack > 0).length
@@ -112,7 +116,15 @@ export function Controls(p: Props) {
       )
     return <Note text="The next hand is on its way." />
   }
-  return <Note text={seat?.folded ? 'You folded. The next hand is soon.' : 'You are in from the next hand.'} />
+  return (
+    <Note text={seat?.folded ? (you.canSkip ? 'You folded.' : 'You folded. The next hand is soon.') : 'You are in from the next hand.'}>
+      {you.canSkip && (
+        <button className="btn main" disabled={!online} onClick={() => send({ t: 'skip' })}>
+          <SkipForwardIcon size={20} weight="fill" /> Next hand
+        </button>
+      )}
+    </Note>
+  )
 }
 
 const Note = ({ text, children }: { text: string; children?: React.ReactNode }) => (
@@ -326,9 +338,16 @@ function TurnBar({ scene, skew }: { scene: Scene; skew: number }) {
   const part = Math.min(1, Math.max(0, (to - now) / Math.max(1, to - from)))
   const last = useRef(99)
   useEffect(() => {
-    if (left < last.current && left <= 5 && left > 0) play('tick')
+    if (h.turnEnds && left < last.current && left <= 5 && left > 0) play('tick')
     last.current = left
   }, [left])
+  if (!h.turnEnds)
+    return (
+      <div className="turnbar">
+        <span>Your turn, take your time</span>
+        <i />
+      </div>
+    )
   return (
     <div className="turnbar" data-extra={extra} data-low={left <= 5}>
       <span>{extra ? `Extra time: ${left} seconds` : left <= 10 ? `Your turn: ${left} seconds` : 'Your turn'}</span>

@@ -8,7 +8,7 @@ import { describeHolding } from '../../shared/rank'
 import { chips } from '../format'
 import { usePrefs } from '../prefs'
 import type { Scene } from '../scene'
-import { Guard } from './Avatar'
+import { Face } from './Avatar'
 import { breakdown, Chip, ChipPile } from './Chips'
 import { useSize, useTick } from './hooks'
 import { layoutFor, type Layout, type Mode, type Pt } from './layout'
@@ -278,8 +278,8 @@ function Seat({ s, L, i, scene, skew, chance, best, order, dealt }: SeatProps) {
       )}
       <div className="pod" style={{ width: pw, height: ph, borderRadius: ph / 2 }}>
         <span className="pod-face" style={{ width: avatar, height: avatar }}>
-          <Guard id={s.avatar} size={avatar} />
-          {acting && hand && <Ring key={hand.turn} size={avatar} hand={hand} skew={skew} />}
+          <Face id={s.avatar} size={avatar} />
+          {acting && hand && hand.turnEnds > 0 && <Ring key={hand.turn} size={avatar} hand={hand} skew={skew} />}
           {(s.host || s.bot) && (
             <i className="badge" title={s.host ? 'Host' : 'Computer player'}>
               {s.host ? <CrownSimpleIcon size={avatar * 0.27} weight="fill" aria-label="Host" /> : <RobotIcon size={avatar * 0.29} weight="fill" aria-label="Computer player" />}

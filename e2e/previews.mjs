@@ -10,6 +10,7 @@ const table = async (size, scale, seats, avatar) => {
   const p = await new Player(b, base, 'Rugved').open(size, { scale })
   await p.ctx.addInitScript((a) => localStorage.setItem('poker.prefs', JSON.stringify({ ...JSON.parse(localStorage.getItem('poker.prefs') ?? '{}'), avatar: a, sound: false })), avatar)
   await p.create({ Seats: String(seats) })
+  await p.page.waitForFunction(() => document.querySelector('.room canvas') && !document.querySelector('.room-wait'), null, { timeout: 90000 })
   for (let i = 1; i < seats; i++) {
     await p.page.getByRole('button', { name: 'Add computer' }).click()
     await p.until(() => p.last.table.seats.filter(Boolean).length > i)
@@ -37,10 +38,10 @@ await home.page.getByLabel('Your name').fill('Rugved')
 await home.page.waitForTimeout(1500)
 await save(home, 'desktop-home')
 const jobs = [
-  table(SCREENS.desktop, 1, 6, 'crown').then(async (p) => ((await untilGood(p, rich)), await p.page.waitForTimeout(300), save(p, 'desktop-turn'))),
-  table(SCREENS.phone, 2, 6, 'rocket').then(async (p) => ((await untilGood(p, rich)), await p.page.waitForTimeout(300), save(p, 'phone-turn'))),
-  table(SCREENS.sideways, 2, 6, 'flame').then(async (p) => ((await untilGood(p, rich)), await p.page.waitForTimeout(300), save(p, 'phone-sideways'))),
-  table(SCREENS.tablet, 1.5, 7, 'lotus').then(async (p) => ((await untilGood(p, rich)), await p.page.waitForTimeout(300), save(p, 'tablet'))),
+  table(SCREENS.desktop, 1, 6, 'hoodie').then(async (p) => ((await untilGood(p, rich)), await p.page.waitForTimeout(900), save(p, 'desktop-turn'))),
+  table(SCREENS.phone, 2, 6, 'denim').then(async (p) => ((await untilGood(p, rich)), await p.page.waitForTimeout(900), save(p, 'phone-turn'))),
+  table(SCREENS.sideways, 2, 6, 'pinstripe').then(async (p) => ((await untilGood(p, rich)), await p.page.waitForTimeout(900), save(p, 'phone-sideways'))),
+  table(SCREENS.tablet, 1.5, 7, 'violet').then(async (p) => ((await untilGood(p, rich)), await p.page.waitForTimeout(900), save(p, 'tablet'))),
 ]
 await Promise.all(jobs)
 await b.close()

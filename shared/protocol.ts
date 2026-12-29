@@ -1,4 +1,4 @@
-import { AVATARS, checkConfig, CHAT_MAX, type Avatar, type TableConfig } from './config'
+import { AVATARS, checkConfig, CHAT_MAX, LEVELS, type Avatar, type Level, type TableConfig } from './config'
 import type { Card } from './cards'
 import type { ActionKind, Award, HandEvent, Legal, Said, Street } from './hand'
 import type { Pot } from './pots'
@@ -20,6 +20,8 @@ export type ClientMsg =
   | { t: 'say'; text: string }
   | { t: 'kick'; pid: string }
   | { t: 'bot'; seat?: number }
+  | { t: 'level'; level: Level }
+  | { t: 'skip' }
   | { t: 'config'; cfg: TableConfig }
 
 const KINDS: ActionKind[] = ['fold', 'check', 'call', 'raise']
@@ -59,6 +61,7 @@ export function parseClient(raw: unknown): ClientMsg | null {
     case 'chips':
     case 'leave':
     case 'show':
+    case 'skip':
       return { t: m.t }
     case 'say':
       return typeof m.text === 'string' && m.text.length <= CHAT_MAX * 4 ? { t: 'say', text: m.text } : null
@@ -67,6 +70,8 @@ export function parseClient(raw: unknown): ClientMsg | null {
     case 'bot':
       if (m.seat !== undefined && !seatNo(m.seat)) return null
       return { t: 'bot', ...(m.seat !== undefined ? { seat: m.seat as number } : {}) }
+    case 'level':
+      return LEVELS.includes(m.level as Level) ? { t: 'level', level: m.level as Level } : null
     case 'config': {
       const cfg = checkConfig(m.cfg)
       return cfg ? { t: 'config', cfg } : null
@@ -116,7 +121,7 @@ export interface HandView {
   toAct: number | null
   turn: number
   currentBet: number
-  /** Server time when the normal time and then the extra time run out. */
+  /** Server time when the normal time and then the extra time run out. 0 when nobody is waiting for you. */
   turnFrom: number
   turnEnds: number
   bankEnds: number
@@ -139,6 +144,8 @@ export interface You {
   canShow: boolean
   /** Chips that "add chips" would give, or 0 when not possible. */
   canAdd: number
+  /** Nobody else is waiting, so the rest of this hand can be left out. */
+  canSkip: boolean
   /** Chips were asked for and arrive after this hand. */
   adding: boolean
   leaving: boolean
@@ -174,6 +181,10 @@ export interface TableView {
   started: boolean
   paused: boolean
   locked: boolean
+  /** Opened to play against the computer. */
+  solo: boolean
+  /** How well the computer players play. */
+  level: Level
   /** Server time when the next hand is dealt, if one is planned. */
   nextAt: number | null
   watching: number

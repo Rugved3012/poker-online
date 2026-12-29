@@ -41,7 +41,8 @@ try {
   await three.getByText('Waiting for Asha to start.').waitFor()
   await one.reload()
   await one.getByText('Waiting for Asha to start.').waitFor()
-  const names = async (p) => p.evaluate(() => [...document.querySelectorAll('.is-hero .pod-name')].map((e) => e.textContent).join())
+  for (const p of [one, three]) await p.locator('.is-hero .plate-name').waitFor({ state: 'attached' })
+  const names = async (p) => p.evaluate(() => [...document.querySelectorAll('.is-hero .plate-name')].map((e) => e.textContent).join())
   ok((await names(one)) === 'You' && (await names(three)) === 'You' && asha.last.table.seats.filter(Boolean).length === 3, 'both windows keep their own seat after a refresh')
 
   // The host removes someone, and closes the table.

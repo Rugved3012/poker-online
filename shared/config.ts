@@ -2,7 +2,7 @@
 export const APP_NAME = 'Poker Online'
 
 /** Raised when old and new pages can no longer understand each other. */
-export const PROTOCOL = 1
+export const PROTOCOL = 2
 
 export const MAX_SEATS = 9
 export const NAME_MAX = 14
@@ -30,29 +30,30 @@ export const TURN_SECS = [15, 25, 40, 60]
 
 export const DEFAULT_CONFIG: TableConfig = { sb: 10, bb: 20, buyIn: 2000, turnSecs: 25, seats: 6 }
 
+/** How well the computer players play. */
+export const LEVELS = ['easy', 'normal', 'hard'] as const
+export type Level = (typeof LEVELS)[number]
+
+/** A table for one person: this many computer players sit down with you. */
+export interface Solo {
+  bots: number
+  level: Level
+}
+export function checkSolo(v: unknown, seats: number): Solo | null {
+  if (!v || typeof v !== 'object') return null
+  const { bots, level } = v as Record<string, unknown>
+  if (!Number.isInteger(bots) || (bots as number) < 1 || (bots as number) > seats - 1) return null
+  if (!LEVELS.includes(level as Level)) return null
+  return { bots, level } as Solo
+}
+
 /** Extra thinking time each player can draw on when the normal time runs out. */
 export const BANK_START_MS = 30_000
 export const BANK_MAX_MS = 60_000
 export const BANK_PER_HAND_MS = 1_500
 
-export const AVATARS = [
-  'horse',
-  'clover',
-  'lotus',
-  'moon',
-  'anchor',
-  'bolt',
-  'pinwheel',
-  'chai',
-  'cricket',
-  'pepper',
-  'flame',
-  'fish',
-  'cat',
-  'bird',
-  'rocket',
-  'crown',
-] as const
+/** The people you can be at the table. Named after what they wear, since the names belong to the players. */
+export const AVATARS = ['tweed', 'violet', 'denim', 'knit', 'hoodie', 'specs', 'orchid', 'pinstripe', 'greentie', 'blush', 'smoke', 'umber', 'noir'] as const
 export type Avatar = (typeof AVATARS)[number]
 
 export const QUICK_CHATS = ['Nice hand', 'Good fold', 'Unlucky', 'I had it', 'Thank you', 'Your turn'] as const

@@ -1,0 +1,4 @@
+Use your image generation tool to paint the printed centre emblem for the cloth of a private high-stakes poker table, and save it here as emblem.png.
+Look: tone-on-tone, elegant, engraved in fine lines: a wide horizontal oval ornament with the four card suits woven into art-deco and acanthus scrollwork, open and empty in the middle so playing cards lying there stay easy to read. No letters, no numbers, no brand.
+Paint it as pure white line art on a pure black background (it is used as a mask), perfectly flat and straight on, symmetrical left to right and top to bottom, aspect ratio 2:1, filling the width with a small margin.
+Then finish it with a small Python script finish.py (Pillow, numpy): make both symmetries exact, clean the black to true 0, resize to 2048 x 1024, save as 8-bit greyscale. Look at the result and redo it if lines are broken or uneven. Touch nothing outside this folder.

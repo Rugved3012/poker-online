@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { AVATARS, type Avatar } from '../shared/config'
+import { AVATARS, LEVELS, MAX_SEATS, type Avatar, type Level } from '../shared/config'
 
 export type Felt = 'spruce' | 'midnight' | 'plum'
 
@@ -11,6 +11,10 @@ export interface Prefs {
   /** Blue diamonds and green clubs, so suits are easier to tell apart. */
   fourColour: boolean
   felt: Felt
+  /** Who you like to play against, and how a game against the computer is set up. */
+  mode: 'friends' | 'computer'
+  bots: number
+  level: Level
 }
 
 const KEY = 'poker.prefs'
@@ -21,6 +25,9 @@ const start: Prefs = {
   volume: 0.7,
   fourColour: false,
   felt: 'spruce',
+  mode: 'friends',
+  bots: 5,
+  level: 'normal',
 }
 
 function load(): Prefs {
@@ -28,6 +35,9 @@ function load(): Prefs {
     const p = { ...start, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } as Prefs
     if (!AVATARS.includes(p.avatar)) p.avatar = start.avatar
     if (!['spruce', 'midnight', 'plum'].includes(p.felt)) p.felt = 'spruce'
+    if (p.mode !== 'computer') p.mode = 'friends'
+    if (!Number.isInteger(p.bots) || p.bots < 1 || p.bots >= MAX_SEATS) p.bots = start.bots
+    if (!LEVELS.includes(p.level)) p.level = start.level
     return p
   } catch {
     return start

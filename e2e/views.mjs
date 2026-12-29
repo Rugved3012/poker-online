@@ -1,0 +1,33 @@
+// Views the other scripts do not reach: a spectator, two players, other cloths and colours, a very wide screen.
+import { launch, Player, SCREENS, OUT } from './lib.mjs'
+import sharp from 'sharp'
+const BASE = process.env.BASE ?? 'http://localhost:5181'
+const b = await launch()
+const ready = (p) => p.page.waitForFunction(() => document.querySelector('.room canvas') && !document.querySelector('.room-wait'), null, { timeout: 90000 })
+const a = await new Player(b, BASE, 'Rugved').open(SCREENS.laptop)
+await a.ctx.addInitScript(() => localStorage.setItem('poker.prefs', JSON.stringify({ sound: false, felt: 'midnight', fourColour: true, avatar: 'hoodie', name: 'Rugved' })))
+await a.create({ Seats: '6' })
+await ready(a)
+for (let i = 0; i < 4; i++) await a.page.getByRole('button', { name: 'Add computer' }).click(), await a.page.waitForTimeout(150)
+const w = await new Player(b, BASE, 'Watcher').open({ width: 2560, height: 1080 })
+await w.page.goto(`${BASE}/t/${a.code}`)
+await ready(w)
+const m = await new Player(b, BASE, 'Watcher2').open(SCREENS.phone, { scale: 2 })
+await m.page.goto(`${BASE}/t/${a.code}`)
+await ready(m)
+await a.page.getByRole('button', { name: 'Deal the cards' }).click()
+for (let i = 0; i < 1200 && !(a.hand?.board.length >= 3); i++) { if (a.you?.legal) await a.act('call').catch(() => {}); await a.page.waitForTimeout(50) }
+await a.page.waitForTimeout(1800)
+await Promise.all([a.shot('view-midnight'), w.shot('view-watch-wide'), m.shot('view-watch-phone')])
+const d = await new Player(b, BASE, 'Two').open(SCREENS.laptop)
+await d.create({ Seats: '2' })
+await ready(d)
+await d.page.getByRole('button', { name: 'Add computer' }).click()
+await d.page.getByRole('button', { name: 'Deal the cards' }).click()
+await d.page.locator('.moves').waitFor({ timeout: 40000 })
+await d.page.waitForTimeout(800)
+await d.shot('view-two')
+const r = (n, x, y, wd) => sharp(`${OUT}/${n}.png`).resize(wd).toBuffer().then((input) => ({ input, left: x, top: y }))
+await sharp({ create: { width: 1900, height: 1400, channels: 3, background: '#333' } }).composite([await r('view-midnight', 0, 0, 940), await r('view-two', 960, 0, 940), await r('view-watch-wide', 0, 545, 1480), await r('view-watch-phone', 1500, 545, 390)]).jpeg({ quality: 88 }).toFile(`${OUT}/views.jpg`)
+console.log('errors', a.errors, w.errors, m.errors, d.errors)
+await b.close()

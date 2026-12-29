@@ -245,8 +245,8 @@ try {
   /* ---------- Chat ---------- */
   await ravi.page.getByLabel('Message to the table').fill('Good luck <b>all</b>')
   await ravi.page.keyboard.press('Enter')
-  await asha.page.locator('.talk').waitFor()
-  ok((await asha.page.locator('.talk').innerText()) === 'Good luck <b>all</b>', 'chat appears above the seat, as plain text')
+  await asha.page.locator('.plate-talk').waitFor()
+  ok((await asha.page.locator('.plate-talk').innerText()) === 'Good luck <b>all</b>', 'chat appears above the seat, as plain text')
   await asha.shot('6-chat-phone')
 
   /* ---------- Playing on until a pot is split ---------- */

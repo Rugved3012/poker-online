@@ -1,0 +1,4 @@
+// Prints what is inside a GLB: meshes, triangles, pictures, joints.
+const fs=require('fs');for(const f of process.argv.slice(2)){const b=fs.readFileSync(f);const n=b.readUInt32LE(12);const j=JSON.parse(b.subarray(20,20+n));
+const tri=(j.meshes||[]).map(m=>m.name+':'+m.primitives.map(p=>Math.round(j.accessors[p.indices??p.attributes.POSITION].count/3)+(p.targets?'(+'+p.targets.length+' face)':'')+'/'+(j.materials?.[p.material]?.name)).join(','));
+console.log(f.split(/[\\/]/).pop(),(b.length/1e6).toFixed(1)+'MB','joints',j.skins?.[0]?.joints.length,'images',(j.images||[]).map(i=>i.name+'.'+i.mimeType.split('/')[1]+' '+Math.round(j.bufferViews[i.bufferView].byteLength/1000)+'KB').join(' | '));console.log('   ',tri.join(' ; '));if(process.env.NODES)console.log(j.nodes.slice(0,100).map(x=>x.name+(x.scale?' s'+x.scale.map(v=>+v.toFixed(3)):'')).join(', '))}

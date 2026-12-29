@@ -155,7 +155,7 @@ export class TableLink {
   }
 }
 
-export async function openTable(body: { name: string; avatar: string; cfg: unknown }): Promise<string> {
+export async function openTable(body: { name: string; avatar: string; cfg: unknown; solo?: unknown }): Promise<string> {
   let res: Response
   try {
     res = await fetch('/api/tables', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })

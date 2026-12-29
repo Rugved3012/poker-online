@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers'
-import { APP_NAME, AVATARS, checkConfig, cleanText, CODE_ALPHABET, CODE_LENGTH, isCode, NAME_MAX, type Avatar, type TableConfig } from '../shared/config'
+import { APP_NAME, AVATARS, checkConfig, checkSolo, cleanText, CODE_ALPHABET, CODE_LENGTH, isCode, NAME_MAX, type Avatar, type Solo, type TableConfig } from '../shared/config'
 import { secureRandomInt } from '../shared/cards'
 import { parseClient, type ServerMsg } from '../shared/protocol'
 import { Room, type Conn, type RoomState } from './room'
@@ -90,9 +90,9 @@ export class Table extends DurableObject<Env> {
   }
 
   /** Returns the maker's secret, or null when this code is already in use. */
-  async create(code: string, cfg: TableConfig, name: string, avatar: Avatar): Promise<string | null> {
+  async create(code: string, cfg: TableConfig, name: string, avatar: Avatar, solo: Solo | null): Promise<string | null> {
     if (this.room) return null
-    const made = Room.create(code, cfg, { name, avatar }, Date.now())
+    const made = Room.create(code, cfg, { name, avatar }, Date.now(), {}, solo)
     this.room = new Room(made.state, () => this.conns())
     await this.save()
     return made.token
@@ -218,9 +218,11 @@ async function makeTable(request: Request, ns: DurableObjectNamespace<Table>): P
   const name = cleanText(body?.name, NAME_MAX)
   const avatar = body?.avatar as Avatar
   if (!cfg || !name || !AVATARS.includes(avatar)) return json({ error: 'Please check the table settings and your name.' }, 400)
+  const solo = body.solo === undefined ? null : checkSolo(body.solo, cfg.seats)
+  if (body.solo !== undefined && !solo) return json({ error: 'Please check the number of computer players.' }, 400)
   for (let i = 0; i < 5; i++) {
     const code = newCode()
-    const token = await ns.get(ns.idFromName(code)).create(code, cfg, name, avatar)
+    const token = await ns.get(ns.idFromName(code)).create(code, cfg, name, avatar, solo)
     if (token) return json({ code, token })
   }
   return json({ error: 'Could not make a table. Please try again.' }, 503)

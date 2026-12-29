@@ -21,11 +21,34 @@ Owner: Rugved. He gives short, sometimes dictated messages and prefers plain wor
   11 screen sizes with 2 to 9 seats. If you change bar or button heights in `table.css`, change them there too.
 - `/cdn-cgi/` on a local server shows stored data, cards included. `vite.config.ts` blocks it for other devices.
   Do not remove that guard. The published site does not have it.
+- Computer players: `server/bot.ts` has three levels. `test/arena.ts` compares them with the same decks dealt to both
+  sides, so luck cancels out. Judge any change to a level with it, not with a few hands; plain results are mostly noise.
+- When only one person sits at a table there is no turn clock (`Room.alone`) and `skip` finishes a hand they folded.
+  A solo table starts when the browser says so, after the 3D room has loaded.
 - Browser scripts use the installed Chrome through playwright-core.
+- He rejected the first, flat table ("looks like every other poker site"). The look to match is
+  `art3d/concept/concept-wide.png`: a real card room, a human dealer, real people.
+- The 3D room only listens. `CardRoom.update(scene)` compares the new picture with the last one and works
+  out what people do. It must never need anything the server does not already send to that player.
+- A card nobody may see is made with `deck.make(null)`; its face has the back printed on both sides.
+- `art3d/critic/critique.md` holds measured numbers for the target look: cloth about 2% brightness, faces about 14%,
+  back wall under 1%. Judge light by those, not by eye. `art3d/critic/brief.md` can be run again with new screenshots.
+- The page's canvas has no depth buffer. Everything 3D must be drawn through `Lens.draw`, never with `gl.render`.
+- The room picture stores the square root of the light (1.0 = four times white), so load it as data, not as colour.
+- Stop the dev server before `npm run test:browsers`: both use the same local database, and a locked one makes the
+  rehearsal fail with "waited too long".
+- `node e2e/lost.mjs` takes the 3D picture away in the middle of a hand and checks that it comes back.
+- `node e2e/speed.mjs` switches parts of the picture off one by one and counts pictures per second.
+- `window.room` exists in development. `node e2e/room.mjs laptop 5 6`, `node e2e/win.mjs phone 4 6` and
+  `node e2e/strip.mjs laptop deal` photograph a real game; pictures land in `e2e/out`.
+- Codex needs `--sandbox workspace-write` to save files: `codex exec --sandbox workspace-write - < brief.md`.
+- `art3d/assets.local` (1.8 GB of downloads and exports) is not in git. Keep it.
 
 ## Status
 - [x] Rules engine, live tables, computer players, website, art, sound
 - [x] Unit tests, five-browser rehearsal, screen checks at 12 sizes
+- [x] 3D card room: dealer, 13 characters, dealing, betting, showing, paying; home page to match
+- [x] Playing against computers from the home page: 1 to 8 opponents, three levels, no clock, skip after folding
 - [x] `npm run play` for this computer and the home Wi-Fi
 - [ ] Publish (needs his yes and a free Cloudflare account): `npx cf auth login` once, then `npm run deploy`. A dry run passes: `npx cf deploy --prebuilt --dry-run`
 - [ ] GitHub repository (needs his yes)
