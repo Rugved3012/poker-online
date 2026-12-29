@@ -218,6 +218,27 @@ describe('a table shared by several server copies', () => {
     expect(asha.last.you?.name).toBe('Asha')
   })
 
+  it('finishes what it is saving before it lets go of the store', async () => {
+    const store = new MemoryStore(() => 5 + Math.random() * 30)
+    const hub = new Hub(store)
+    store.hold()
+    const { code, token } = (await wait(hub.open({ ...order, cfg: { ...order.cfg, seats: 6 }, solo: { bots: 5, level: 'easy' } })))!
+    const asha = await wait(new Page(token).open(hub, code))
+    await wait(asha.say({ t: 'start' }))
+    await store.release()
+    // People leave at any moment, also while a computer player is making its move.
+    for (let i = 0; i < 60; i++) {
+      await run(Math.random() * 2500)
+      const { you, table } = asha.last
+      if (you?.legal) await wait(asha.say({ t: 'act', hand: table.hand!.no, turn: table.hand!.turn, kind: you.legal.canCheck ? 'check' : 'call' }))
+      await wait(hub.lost(asha.link))
+      await run(200)
+      expect(store.held).toBe(0)
+      await wait(asha.open(hub, code))
+    }
+    expect(store.late).toBe(0)
+  })
+
   it('answers unknown, forgotten and crowded tables, and asks before moving a seat', async () => {
     const store = new MemoryStore()
     const hub = new Hub(store)

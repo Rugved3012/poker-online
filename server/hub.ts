@@ -243,6 +243,8 @@ export class Hub {
     if (desk.beat) clearInterval(desk.beat)
     try {
       await this.store.leave(desk.code, desk.hear)
+      // A computer's move may be on its way into the store at this very moment.
+      await desk.queue
     } finally {
       await this.store.release()
     }

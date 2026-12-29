@@ -4,6 +4,8 @@ import type { Hear, Saved, Store } from '../server/hub'
 export class MemoryStore implements Store {
   tables = new Map<string, Saved>()
   held = 0
+  /** How often somebody was still busy here after the last one had let go. */
+  late = 0
   private ears = new Map<string, Set<Hear>>()
   private tries = new Map<string, number>()
   private gaps: (() => void)[] = []
@@ -13,6 +15,7 @@ export class MemoryStore implements Store {
   private async wait(): Promise<void> {
     const ms = this.delay()
     if (ms > 0) await new Promise((r) => setTimeout(r, ms))
+    if (this.held <= 0) this.late++
   }
   async load(code: string): Promise<Saved | null> {
     await this.wait()
