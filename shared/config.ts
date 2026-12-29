@@ -1,6 +1,12 @@
 /** Change the name here and it changes everywhere, including the page title and share text. */
 export const APP_NAME = 'Poker Online'
 
+/** Who made the game. Shown at the foot of the home page. */
+export const MAKERS = [
+  ['Nikita Kaner', 'https://github.com/nikitaa679'],
+  ['Rugved Korhale', 'https://github.com/Rugved3012'],
+] as const
+
 /** Raised when old and new pages can no longer understand each other. */
 export const PROTOCOL = 2
 

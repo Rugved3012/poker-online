@@ -1,6 +1,6 @@
 import { MinusIcon, PlusIcon, RobotIcon, SlidersHorizontalIcon, UsersThreeIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
-import { APP_NAME, cleanCode, CODE_LENGTH, DEFAULT_CONFIG, isCode, LEVELS, MAX_SEATS, type Level, type TableConfig } from '../../shared/config'
+import { APP_NAME, cleanCode, CODE_LENGTH, DEFAULT_CONFIG, isCode, LEVELS, MAKERS, MAX_SEATS, type Level, type TableConfig } from '../../shared/config'
 import { chips, spaced } from '../format'
 import { openTable } from '../net'
 import { seatKey, setPrefs, usePrefs } from '../prefs'
@@ -177,6 +177,17 @@ export function Home({ go }: { go: (code: string) => void }) {
           <button className="link" onClick={() => setOpen('help')}>
             How to play
           </button>
+          <p className="makers">
+            Made by{' '}
+            {MAKERS.map(([who, where], i) => (
+              <span key={who}>
+                {i > 0 && ' & '}
+                <a href={where} target="_blank" rel="noopener">
+                  {who}
+                </a>
+              </span>
+            ))}
+          </p>
         </footer>
       </div>
 

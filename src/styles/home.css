@@ -208,6 +208,16 @@
   font-size: 0.88rem;
   color: var(--cream-dim);
 }
+.makers {
+  margin: 10px 0 0;
+}
+.makers a {
+  display: inline-block;
+  padding: 6px 0;
+  color: var(--cream);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
 .link {
   margin-top: 4px;
   padding: 6px 0;

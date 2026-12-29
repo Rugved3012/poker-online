@@ -1069,7 +1069,8 @@ export class Room {
     }
   }
 
-  private sendFull(c: Conn, now: number): void {
+  /** The whole picture for one connection. */
+  sendFull(c: Conn, now: number): void {
     c.send(this.message(c, now, true))
   }
 

@@ -56,13 +56,25 @@ const lanGuard = (): Plugin => ({
   configurePreviewServer: (s) => guard(s.httpServer, LIVE),
 })
 
-/** Puts the name from shared/config.ts into the page, so it is written down in one place only. */
-const named = (): Plugin => ({ name: 'named', transformIndexHtml: (html) => html.replaceAll('%APP_NAME%', APP_NAME) })
+/**
+ * Puts the name from shared/config.ts into the page, so it is written down in one place only. Chat apps
+ * show a picture for a shared link only when its address is complete, and Vercel says what that is.
+ */
+const site = process.env.VERCEL_PROJECT_PRODUCTION_URL
+const named = (): Plugin => ({
+  name: 'named',
+  transformIndexHtml: (html) => {
+    const page = html.replaceAll('%APP_NAME%', APP_NAME)
+    return site ? page.replace('content="/art/share.jpg"', `content="https://${site}/art/share.jpg"`) : page
+  },
+})
 
-export default defineConfig({
-  plugins: [lanGuard(), named(), react(), cloudflare()],
+// `--mode vercel` builds only the pages, without the Cloudflare server. Vercel's own server is in vercel/.
+export default defineConfig(({ mode }) => ({
+  plugins: [lanGuard(), named(), react(), ...(mode === 'vercel' ? [] : [cloudflare()])],
+  ...(mode === 'vercel' ? { build: { outDir: 'dist/vercel/site' } } : {}),
   // For browsers only: phones up to about three years old. The server part sets its own.
   environments: {
     client: { build: { target: ['es2022', 'safari16', 'chrome111', 'firefox115'], cssTarget: ['safari16', 'chrome111', 'firefox115'] } },
   },
-})
+}))

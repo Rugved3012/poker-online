@@ -4,6 +4,8 @@ No-limit Texas Hold'em for friends in a real-looking 3D card room, on any phone 
 deals the cards by hand, your friends sit round the table as real-looking people, and everybody pushes
 their own chips. Open a table, send the link, play.
 
+Project 13/60 · Built by [Nikita Kaner](https://github.com/nikitaa679) and [Rugved Korhale](https://github.com/Rugved3012)
+
 **Play chips only.** No money goes in or out, and there is nothing to buy.
 
 ![A table on a computer](previews/desktop-turn.jpg)
@@ -44,7 +46,29 @@ dealt to both sides: Hard beats Normal by about 50 big blinds per 100 hands, Nor
 
 ## Put it on the internet
 
-The site is made for [Cloudflare Workers](https://developers.cloudflare.com/workers/) with
+There are two ways. Both run the same table from `server/room.ts`.
+
+### Vercel
+
+`vercel.json` holds the settings, and every push to `main` publishes the site. The tables need a Redis store
+that all copies of the server share. In the Vercel project open **Storage**, choose **Create Database**, then
+**Upstash** and **Redis**, and connect it to this project. That sets `REDIS_URL` or `KV_URL`. Then deploy once more.
+Without a store the pages load, but no table can be opened.
+
+What Vercel does differently, and how the game deals with it:
+
+- **Friends at one table can reach different copies of the server.** A table lives in Redis. A change is saved only
+  when nobody else saved first, otherwise it is worked out again. Saving and announcing are one step, so every copy
+  passes on the news in the same order (`server/hub.ts`, `vercel/redis.ts`).
+- **Every connection is cut after five minutes.** The page opens the next one after three and a half and changes
+  over while the first still works (`src/net.ts`).
+
+`node e2e/vercel.mjs` runs this version on your own computer, spread over two copies of the server, with connections
+cut after 40 seconds. Add `run` for the full rehearsal.
+
+### Cloudflare
+
+The site also runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/) with
 [Durable Objects](https://developers.cloudflare.com/durable-objects/). Their free plan covers it, and
 Cloudflare says no payment card is needed. You need a free Cloudflare account. Sign in once, which
 opens a browser window:
@@ -71,8 +95,7 @@ What the free plan allows, checked on Cloudflare's own pages on 27 December 2026
 
 When a limit is reached the tables stop until midnight UTC. Nothing is charged.
 
-Why not the others: Render's free servers fall asleep after 15 minutes and lose what they had stored,
-and Vercel's free plan ends every live connection after five minutes.
+Why not Render: its free servers fall asleep after 15 minutes and lose what they had stored.
 
 ## Tests
 
@@ -82,12 +105,15 @@ and Vercel's free plan ends every live connection after five minutes.
 | `npm run typecheck` | Type check. |
 | `npm run build` | Type check and production build. |
 | `npm run test:browsers` | Five separate Chrome windows play a real table. About ten minutes, because it waits for a natural split pot. `FAST=1` skips that wait. |
+| `node e2e/vercel.mjs run` | The same rehearsal with the Vercel version, over two copies of the server. |
 | `node e2e/panels.mjs` | With `npm run dev -- --port 5181` running: opens every page and panel at 12 screen sizes and looks for anything cut off or out of reach. |
 | `node e2e/solo.mjs desktop 5 Hard` | With the dev server running: a game against computers from the home page on. |
 | `node e2e/odd.mjs` | Also with the dev server running: the same seat in two windows, removing a player, a closed table, wrong codes. |
 
 What the tests cover:
 
+- **Shared tables**: 60 hands at one table over three copies of the server with uneven delays and changing
+  connections. Every log line must arrive once and in order, and no move may get lost.
 - **Hand ranking**: all 2,598,960 five-card hands counted against the known totals, and 30,000 random
   seven-card pairs compared with a second, separately written method.
 - **Pots**: 5,000 random cases compared with building the pots one chip at a time.
@@ -99,7 +125,7 @@ What the tests cover:
 
 ## How it is kept fair
 
-- One server object per table holds the deck and makes every decision. Browsers only send wishes.
+- The server holds the deck and makes every decision. Browsers only send wishes.
 - The deck is shuffled with the platform's cryptographic random generator, with no bias.
 - A player's browser is sent its own two cards, the cards lying face up, and nothing else. The view for
   each player is built field by field in `server/room.ts`, so a secret cannot slip in by accident.
@@ -133,7 +159,8 @@ Edit `APP_NAME` in `shared/config.ts`. For the icon label on a phone also change
 | Folder | Contents |
 | --- | --- |
 | `shared/` | Cards, hand ranking, pots, the hand itself, blinds, messages. No network, no screen. |
-| `server/` | `room.ts` is the table. `worker.ts` connects it to Cloudflare. `bot.ts` is the computer players. |
+| `server/` | `room.ts` is the table. `worker.ts` connects it to Cloudflare. `hub.ts` shares it between copies of the server. `bot.ts` is the computer players. |
+| `vercel/`, `api/` | The server for Vercel: connections and the Redis store. |
 | `src/` | The website. `scene.ts` plays server messages one after another, `three/` is the 3D card room. |
 | `art3d/` | Scripts that made the 3D files in `public/3d`. |
 | `art/` | Scripts for the flat table in `public/art`, used when a device has no 3D. |
@@ -168,6 +195,8 @@ How the 3D files are made (Blender 4.5 and Python with Pillow and NumPy; the dow
    `node art3d/stills.mjs` takes pictures for the home page.
 
 ## Credits
+
+Made by [Nikita Kaner](https://github.com/nikitaa679) and [Rugved Korhale](https://github.com/Rugved3012).
 
 The people and their movements come from Microsoft's Rocketbox library (MIT licence) and the furniture and
 materials from Poly Haven (public domain). The notices are in `public/licenses.txt` and must stay there.

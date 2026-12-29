@@ -14,6 +14,11 @@ Owner: Rugved. He gives short, sometimes dictated messages and prefers plain wor
 - Cloudflare's tools changed: configuration is `cloudflare.config.ts` and the command is `cf`. Wrangler files are not read.
 - Each table is one Durable Object (`Table` in `server/worker.ts`). It sleeps when idle, so timers are alarms
   and all state is saved after each event. `Room` has no clock and no network of its own; both are passed in.
+- It also runs on Vercel, where a table lives in Redis and several copies of the server work on it (`server/hub.ts`).
+  A copy's memory of a table may be old: "nothing to do" only counts when said about a freshly loaded table. A job
+  passed to `change` may run several times, so it must not touch anything outside the table it is given.
+- The headers in `vercel.json` must equal `public/_headers` (a test compares them). `api/server.js` only
+  points to the packed server, because the build runs first.
 - Server and browser share the timings in `shared/pace.ts`. The turn clock starts after the animations.
 - `src/scene.ts` plays events one after another, then settles on the server's picture. If anything looks wrong
   on screen for a moment, the next message corrects it.
@@ -50,8 +55,8 @@ Owner: Rugved. He gives short, sometimes dictated messages and prefers plain wor
 - [x] 3D card room: dealer, 13 characters, dealing, betting, showing, paying; home page to match
 - [x] Playing against computers from the home page: 1 to 8 opponents, three levels, no clock, skip after folding
 - [x] `npm run play` for this computer and the home Wi-Fi
-- [ ] Publish (needs his yes and a free Cloudflare account): `npx cf auth login` once, then `npm run deploy`. A dry run passes: `npx cf deploy --prebuilt --dry-run`
-- [ ] GitHub repository (needs his yes)
+- [x] GitHub: `Rugved3012/poker-online`, pushed to `main`. Vercel publishes `main`.
+- [ ] Cloudflare is not used, but still works: `npx cf auth login` once, then `npm run deploy`
 - [ ] Try it on real phones, iPhone Safari above all. Only Chrome with phone-sized windows has been tested.
 
 ## Ideas, not promised

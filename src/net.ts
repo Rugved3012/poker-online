@@ -12,6 +12,14 @@ export interface LinkEvents {
 
 const PING_MS = 20_000
 const PONG_WAIT_MS = 7_000
+/**
+ * Vercel cuts every connection after five minutes. Well before that, a second one takes over while the
+ * first still works, so nobody notices. 0 where connections may stay open.
+ */
+const RENEW_MS = Number(import.meta.env.VITE_RENEW_MS ?? (import.meta.env.MODE === 'vercel' ? 210_000 : 0))
+const RENEW_AGAIN_MS = 15_000
+/** Long enough for whatever the player just pressed to arrive over the old connection. */
+const QUIET_MS = 1000
 
 /** Keeps one table connection alive: reconnects by itself, notices dead lines, restores the seat. */
 export class TableLink {
@@ -20,6 +28,8 @@ export class TableLink {
   private retry = 0
   private beat = 0
   private wait = 0
+  private renewal = 0
+  private said = 0
   private over = false
   private token: string | null
   /** Difference between the server's clock and ours, in milliseconds. */
@@ -43,14 +53,58 @@ export class TableLink {
     return this.token !== null
   }
 
+  private dial() {
+    const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
+    return new WebSocket(`${scheme}://${location.host}/api/tables/${this.code}/live`)
+  }
+
   private connect() {
     clearTimeout(this.retry)
     this.on.state(this.tries ? 'lost' : 'connecting')
-    const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
-    const ws = new WebSocket(`${scheme}://${location.host}/api/tables/${this.code}/live`)
+    const ws = this.dial()
     this.ws = ws
     // Some networks swallow the attempt without an answer.
     this.wait = window.setTimeout(() => ws.readyState !== WebSocket.OPEN && this.lost(ws), 10_000)
+    this.use(ws)
+  }
+
+  /** Opens the next connection while this one still works, and changes over once it is ready. */
+  private renew() {
+    const old = this.ws
+    if (this.over || old?.readyState !== WebSocket.OPEN) return
+    const ws = this.dial()
+    const again = () => {
+      ws.onopen = ws.onclose = null
+      ws.close()
+      if (this.ws === old) this.renewal = window.setTimeout(() => this.renew(), RENEW_AGAIN_MS)
+    }
+    const slow = window.setTimeout(again, 10_000)
+    ws.onclose = () => {
+      clearTimeout(slow)
+      again()
+    }
+    const change = () => {
+      // The old one broke in the meantime and is already being replaced, or the player left.
+      if (this.over || this.ws !== old) {
+        ws.onclose = null
+        return ws.close()
+      }
+      if (ws.readyState !== WebSocket.OPEN) return
+      const quiet = performance.now() - this.said
+      if (quiet < QUIET_MS) return void window.setTimeout(change, QUIET_MS - quiet + 10)
+      this.ws = ws
+      this.use(ws)
+      ws.onopen!(new Event('open'))
+      // Its last messages are in the full picture that the new one starts with.
+      window.setTimeout(() => old.close(), 3000)
+    }
+    ws.onopen = () => {
+      clearTimeout(slow)
+      change()
+    }
+  }
+
+  private use(ws: WebSocket) {
     ws.onopen = () => {
       if (this.ws !== ws) return
       clearTimeout(this.wait)
@@ -59,6 +113,8 @@ export class TableLink {
       this.claim = false
       this.on.state('open')
       this.startBeat()
+      clearTimeout(this.renewal)
+      if (RENEW_MS) this.renewal = window.setTimeout(() => this.renew(), RENEW_MS)
     }
     ws.onmessage = (e) => {
       if (this.ws !== ws) return
@@ -95,6 +151,7 @@ export class TableLink {
     this.ws = null
     clearInterval(this.beat)
     clearTimeout(this.wait)
+    clearTimeout(this.renewal)
     try {
       ws.close()
     } catch {
@@ -129,6 +186,7 @@ export class TableLink {
 
   send(m: ClientMsg): boolean {
     if (this.ws?.readyState !== WebSocket.OPEN) return false
+    this.said = performance.now()
     this.ws.send(JSON.stringify(m))
     return true
   }
@@ -149,6 +207,7 @@ export class TableLink {
     document.removeEventListener('visibilitychange', this.nudge)
     clearTimeout(this.retry)
     clearTimeout(this.wait)
+    clearTimeout(this.renewal)
     clearInterval(this.beat)
     this.ws?.close()
     this.ws = null

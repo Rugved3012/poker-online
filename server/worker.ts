@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
-import { APP_NAME, AVATARS, checkConfig, checkSolo, cleanText, CODE_ALPHABET, CODE_LENGTH, isCode, NAME_MAX, type Avatar, type Solo, type TableConfig } from '../shared/config'
-import { secureRandomInt } from '../shared/cards'
+import { APP_NAME, isCode, type Avatar, type Solo, type TableConfig } from '../shared/config'
 import { parseClient, type ServerMsg } from '../shared/protocol'
+import { newCode, readOrder, sameSite } from './open'
 import { Room, type Conn, type RoomState } from './room'
 
 interface Env {
@@ -189,37 +189,13 @@ export class Table extends DurableObject<Env> {
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } })
 
-const newCode = () => Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[secureRandomInt(CODE_ALPHABET.length)]).join('')
-
-/** Only pages served from this same address may talk to the tables. */
-function sameSite(request: Request): boolean {
-  const origin = request.headers.get('origin')
-  if (!origin) return false
-  try {
-    return new URL(origin).host === (request.headers.get('host') ?? new URL(request.url).host)
-  } catch {
-    return false
-  }
-}
-
 /** The tables, reached through this Worker's own exports so no extra setup is needed. */
 const tables = (ctx: ExecutionContext) => (ctx as unknown as { exports: { Table: DurableObjectNamespace<Table> } }).exports.Table
 
 async function makeTable(request: Request, ns: DurableObjectNamespace<Table>): Promise<Response> {
-  const text = await request.text()
-  if (text.length > 1024) return json({ error: 'Too long' }, 413)
-  let body: Record<string, unknown>
-  try {
-    body = JSON.parse(text)
-  } catch {
-    return json({ error: 'Not understood' }, 400)
-  }
-  const cfg = checkConfig(body?.cfg)
-  const name = cleanText(body?.name, NAME_MAX)
-  const avatar = body?.avatar as Avatar
-  if (!cfg || !name || !AVATARS.includes(avatar)) return json({ error: 'Please check the table settings and your name.' }, 400)
-  const solo = body.solo === undefined ? null : checkSolo(body.solo, cfg.seats)
-  if (body.solo !== undefined && !solo) return json({ error: 'Please check the number of computer players.' }, 400)
+  const order = readOrder(await request.text())
+  if ('error' in order) return json({ error: order.error }, order.status)
+  const { cfg, name, avatar, solo } = order
   for (let i = 0; i < 5; i++) {
     const code = newCode()
     const token = await ns.get(ns.idFromName(code)).create(code, cfg, name, avatar, solo)
@@ -250,7 +226,7 @@ export default {
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url)
     if (!url.pathname.startsWith('/api/')) return page(request, env, url)
-    if (!sameSite(request)) return json({ error: 'Not allowed' }, 403)
+    if (!sameSite(request.headers.get('origin'), request.headers.get('host') ?? url.host)) return json({ error: 'Not allowed' }, 403)
     const who = request.headers.get('cf-connecting-ip') ?? 'local'
     const slow = () => json({ error: 'Too many tries. Please wait a minute.' }, 429)
 
