@@ -55,7 +55,7 @@ Owner: Rugved. He gives short, sometimes dictated messages and prefers plain wor
 - [x] 3D card room: dealer, 13 characters, dealing, betting, showing, paying; home page to match
 - [x] Playing against computers from the home page: 1 to 8 opponents, three levels, no clock, skip after folding
 - [x] `npm run play` for this computer and the home Wi-Fi
-- [x] GitHub: `Rugved3012/poker-online`, pushed to `main`. Vercel publishes `main`.
+- [x] GitHub: `Rugved3012/poker-online`, pushed to `main`. Vercel publishes `main` at https://poker-online-xi.vercel.app
 - [ ] Cloudflare is not used, but still works: `npx cf auth login` once, then `npm run deploy`
 - [ ] Try it on real phones, iPhone Safari above all. Only Chrome with phone-sized windows has been tested.
 

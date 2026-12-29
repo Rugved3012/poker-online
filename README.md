@@ -4,6 +4,8 @@ No-limit Texas Hold'em for friends in a real-looking 3D card room, on any phone 
 deals the cards by hand, your friends sit round the table as real-looking people, and everybody pushes
 their own chips. Open a table, send the link, play.
 
+**[Take a seat in your browser →](https://poker-online-xi.vercel.app)** No download, no account.
+
 Project 13/60 · Built by [Nikita Kaner](https://github.com/nikitaa679) and [Rugved Korhale](https://github.com/Rugved3012)
 
 **Play chips only.** No money goes in or out, and there is nothing to buy.
